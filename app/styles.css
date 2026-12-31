@@ -417,3 +417,55 @@ button.medal:hover { border-color: #0f8f7e; }
 .ref-tab:focus-visible { outline: 2px solid var(--tc); outline-offset: -2px; }
 .ref-tab[aria-pressed="true"] { background: var(--surface); box-shadow: inset 0 3px 0 var(--tc); }
 @media (max-width: 600px) { .refs { padding: 8px 16px 0; flex-wrap: nowrap; overflow-x: auto; } .ref-tab { flex: none; } }
+
+/* Step numbers of the selected path */
+.tile { position: relative; }
+.stepno { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 9px; padding: 0 4px; flex: none;
+  background: var(--hot); color: var(--accent-ink); font-size: 11px; font-weight: 800; line-height: 1; }
+.tile .stepno { position: absolute; top: -8px; left: -8px; box-shadow: 0 0 0 2px var(--surface); z-index: 4; }
+.pathbar .step { align-items: center; }
+.pathbar .step b { margin-right: 2px; }
+.pathbar .uc-sum { flex: 1 1 420px; }
+.pathbar .meta { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.pathbar .meta .based-on { margin-left: 0; }
+.pathbar .meta .q-open { margin-left: 0; }
+.uc-card .start { font-style: normal; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); letter-spacing: 0; text-transform: none; }
+
+/* Options and alternatives named by the article stay in the background */
+.tile.alt-opt { border-style: dotted; border-width: 1.5px; border-color: var(--muted); }
+.canvas:not(.focus) .tile.alt-opt { opacity: .62; }
+.canvas:not(.focus) .tile.alt-opt:hover { opacity: 1; }
+
+/* Article vs. today */
+:root { --upd: #a8480c; --upd-ink: #ffffff; }
+:root[data-theme="dark"] { --upd: #ff9d5c; --upd-ink: #1c1307; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --upd: #ff9d5c; --upd-ink: #1c1307; } }
+.tile .upd, .upd-open i, .legend .lg-upd { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 4px; background: var(--upd); color: var(--upd-ink); font-style: normal; font-size: 11px; font-weight: 800; line-height: 1; }
+.tile .upd { position: absolute; bottom: -5px; right: -4px; box-shadow: 0 0 0 2px var(--surface); }
+.upd-open { display: inline-flex; align-items: center; gap: 6px; }
+.legend .lg-alt { border: 1.5px dotted var(--muted); }
+.drawer .upd-box { border: 1px solid var(--upd); border-left-width: 4px; border-radius: 8px; padding: 8px 12px; margin: 10px 0; }
+.drawer .upd-box b { display: block; }
+.drawer .upd-box dl { grid-template-columns: 56px 1fr; margin: 6px 0; font-size: 13px; }
+.drawer .upd-st { color: var(--upd); font-size: 11px; font-weight: 700; }
+.drawer .upd-links { margin-bottom: 18px; }
+
+/* Which one fits? */
+.ch-open { margin: 0 0 6px auto; align-self: center; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 4px 14px; font-weight: 600; cursor: pointer; flex: none; }
+.ch-open:focus-visible, .ch-go:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.drawer .ch-card { --tc: var(--t-green); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px 12px; margin: 12px 0; }
+.drawer .ch-card[data-tone="blue"] { --tc: var(--t-blue); } .drawer .ch-card[data-tone="violet"] { --tc: var(--t-violet); } .drawer .ch-card[data-tone="amber"] { --tc: var(--t-amber); }
+.drawer .ch-card h4 { margin: 0 0 8px; font-size: 14.5px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.drawer .ch-go { border: 0; border-radius: 999px; padding: 4px 12px; background: var(--tc); color: var(--accent-ink); font-weight: 600; cursor: pointer; }
+.drawer .ch-card ul { margin: 8px 0 0; padding-left: 18px; }
+.drawer .ch-card li { margin: 3px 0; }
+.drawer .ch-card .fit-h { margin: 10px 0 0; }
+@media (max-width: 600px) { .refs { align-items: center; } .ch-open { order: -1; margin: 0 4px 6px 0; } }
+
+/* A path has its own step numbers, so the phase numbers step back */
+.canvas.focus .sec h3 .pn { display: none; }
+
+/* On small screens the header scrolls away, otherwise it would cover the map */
+@media (max-width: 900px) { .sticky { position: static; } .pathbar .uc-sum, .pathbar .meta { flex-basis: 100%; margin-left: 0; } }
+.drawer:not(.open) { box-shadow: none; }
+.pathbar .brk { flex-basis: 100%; height: 0; }

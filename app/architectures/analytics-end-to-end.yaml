@@ -8,6 +8,11 @@ source:
 panel_title: Agents & data flows
 use_case_label: Paths from the article
 
+# The path that opens first, with one label per stage
+main:
+  path: e-db
+  steps: [Collect, Ingest, Store, Query and enrich, Model, Use]
+
 scope: [mirroring, copyjob, pipeline, dataflow, shortcut, eventstream, dataagent, copilot, catalog, purview, lakehouse, warehouse, eventhouse, sqldb, notebook, datascience, kql, sqlendpoint, directlake, semanticmodel, graphql, modelendpoint, activator, rtdashboard, gateway, dataverse, eventhubs, c-pbi, c-teams, c-mcs, c-apps, c-share, z-entra, z-kv, z-iac, z-git, z-mon, z-cap, z-foundry, z-aml, z-dbx, z-adls, z-purview, z-policy, z-cost, z-azmon]
 
 sources:

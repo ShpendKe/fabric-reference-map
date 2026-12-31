@@ -1,0 +1,36 @@
+# "Which one fits?": when to choose each reference architecture.
+# Reasons come from the scenario, use case, and alternatives sections of the articles.
+intro: "Pick the sentence that comes closest to your situation. The reasons come from the four articles."
+options:
+  - ref: greenfield-lakehouse
+    when: You start fresh and your team can work with Spark
+    choose:
+      - "There are no legacy systems to consider."
+      - "You want a simple pattern that balances cost, complexity, and performance."
+      - "Reporting, analytics, and machine learning share one platform."
+    avoid:
+      - {text: "Your team knows SQL but has little Spark experience", ref: data-warehouse}
+      - {text: "You migrate from an existing data warehouse", ref: enterprise-bi}
+  - ref: data-warehouse
+    when: Your team works in T-SQL and wants a warehouse
+    choose:
+      - "Stored procedures should transform the data."
+      - "Batch loads and near real-time database replication are fast enough."
+      - "Data sits on-premises, in databases, and in several clouds."
+    avoid:
+      - {text: "Your team prefers Python or Spark, or the data is hard to model relationally", ref: greenfield-lakehouse}
+      - {text: "Events must be analyzed within seconds", ref: analytics-end-to-end}
+  - ref: enterprise-bi
+    when: You move an on-premises SQL Server data warehouse to the cloud
+    choose:
+      - "Power BI on an enterprise semantic model is the goal."
+      - "You want to load only changed data."
+      - "This is a first step toward full modernization, or already the end goal."
+    avoid:
+      - {text: "You start without an existing warehouse", ref: greenfield-lakehouse}
+  - ref: analytics-end-to-end
+    when: You need one platform for databases, files, streams, and AI
+    choose:
+      - "Several separate tools should become one platform."
+      - "Relational, unstructured, and streaming data come together."
+      - "Data agents, machine learning, or sharing across tenants are part of the plan."

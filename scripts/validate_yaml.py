@@ -8,7 +8,8 @@ Checks:
   3. Every id that is referenced (stages, ingest, via, scope, uses, notes, details, explain, waf)
      resolves to a known component, and every component id is unique.
   4. architectures/manifest.json and the architecture files match.
-  5. Every arrow in 'links' connects two components of its path, goes forward, and no component is left without an arrow.
+  5. The main path, the article notes, and chooser.yaml point to known paths, components, and architectures.
+  6. Every arrow in 'links' connects two components of its path, goes forward, and no component is left without an arrow.
 
 Usage: python3 scripts/validate_yaml.py [app-dir]
 Exits with 1 and lists every problem when a check fails.
@@ -332,6 +333,22 @@ for f in sorted((APP / "architectures").glob("*.y*ml")):
                 if u["id"] in ids:
                     err(where, f"path id '{u['id']}' clashes with a component id")
 
+    main = a.get("main")
+    require(f"{rel}.main", main, ["path", "steps"])
+    if isinstance(main, dict):
+        u = next((x for x in a.get("use_cases") or [] if x.get("id") == main.get("path")), None)
+        if u is None:
+            err(f"{rel}.main", f"unknown path '{main.get('path')}'")
+        elif len(as_list(f"{rel}.main", main.get("steps"), "steps")) != len(u["stages"]):
+            err(f"{rel}.main", f"needs one step label per stage of '{main['path']}' ({len(u['stages'])})")
+    for i, x in enumerate(as_list(rel, a.get("updates"), "updates")):
+        where = f"{rel}.updates[{i}]"
+        require(where, x, ["items", "status", "title", "article", "today", "learn"])
+        if isinstance(x, dict):
+            check_refs(where, as_list(where, x.get("items"), "items"), set(a.get("scope") or []), "items")
+            if not str(x.get("learn")).startswith("https://learn.microsoft.com/"):
+                err(where, "'learn' must link to Microsoft Learn")
+
     check_refs(f"{rel}.scope", as_list(rel, a.get("scope"), "scope"), ids, "scope")
     for k in (a.get("notes") or {}):
         if k not in ids:
@@ -344,6 +361,17 @@ for f in sorted((APP / "architectures").glob("*.y*ml")):
 
 # ids that exist in at least one architecture (sources, consumers_extra)
 any_ids = set(known).union(*arch_ids.values()) if arch_ids else set(known)
+
+# ---------- chooser.yaml ----------
+chooser = load(APP / "chooser.yaml") or {}
+require("chooser.yaml", chooser, ["intro", "options"])
+options = as_list("chooser.yaml", chooser.get("options"), "options")
+for i, o in enumerate(options):
+    where = f"chooser.yaml.options[{i}]"
+    require(where, o, ["ref", "when", "choose"])
+    check_refs(where, [o.get("ref")] + [x.get("ref") for x in as_list(where, o.get("avoid"), "avoid")], listed, "ref")
+if sorted(str(o.get("ref")) for o in options) != sorted(listed):
+    err("chooser.yaml", "needs exactly one option per architecture in manifest.json")
 
 # ---------- teams ----------
 for where, t in teams:

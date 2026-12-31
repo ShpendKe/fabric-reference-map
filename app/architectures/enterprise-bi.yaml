@@ -8,6 +8,32 @@ source:
 panel_title: Agents & data flows
 use_case_label: Paths from the article
 
+# The path that opens first, with one label per stage
+main:
+  path: b-incr
+  steps: [Collect, Load changes, Store, Model, Report, Use]
+
+# Places where the article contradicts itself or the current product documentation
+updates:
+  - items: [pipeline, warehouse]
+    status: Contradiction
+    title: Where the incremental load writes to
+    article: "The text loads from Azure SQL Database into the warehouse, but the copy step below it moves data from the warehouse to a lakehouse."
+    today: "The map follows the described architecture: Azure SQL Database to the warehouse. The copy step matches the linked tutorial, which covers the other direction."
+    learn: https://learn.microsoft.com/fabric/data-factory/tutorial-incremental-copy-data-warehouse-lakehouse
+  - items: [semanticmodel]
+    status: Contradiction
+    title: Why the sample uses DirectQuery
+    article: "One paragraph names a small amount of data as the reason, a later one names data that exceeds the dataset capacity. It also mentions a dedicated SQL pool, which belongs to Azure Synapse Analytics."
+    today: "Choose the storage mode by your own data size, freshness, and model features. The overview compares Direct Lake, Import, and DirectQuery."
+    learn: https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview#comparison-of-storage-modes
+  - items: [mlv]
+    status: Not confirmed
+    title: Materialized views without naming them
+    article: "Queries can run faster without directly referencing the materialized view."
+    today: "The Fabric documentation does not describe this behavior. It describes querying the materialized lake view directly, like any other Delta table."
+    learn: https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views/overview-materialized-lake-view
+
 scope: [pipeline, mirroring, copyjob, eventstream, gateway, eventhubs, iothub, dataagent, shortcut, olsecurity, purview, warehouse, lakehouse, eventhouse, notebook, dataflow, mlv, kql, semanticmodel, directlake, c-pbi, z-entra, z-git, z-mon, z-cap, z-foundry, z-aml, sqlendpoint, c-apps]
 
 sources:

@@ -88,3 +88,29 @@ Checked on 2026-12-31 against the text and the diagram descriptions (alt text) o
 | Share datasets | Serve phase in the diagram description |
 | Enrich with ML models | Enrich phase in the diagram description |
 | Data agents for business users | Serve phase in the diagram description |
+
+## Main path, chooser, and article notes
+
+These parts are additions of this project, checked on 2026-12-31.
+
+| Architecture | Main path | Reason |
+|---|---|---|
+| Greenfield lakehouse | Cold path | The article describes it first, and it covers the medallion layers |
+| Analytics end-to-end | Databases to reports | First data source section in the article |
+| Data warehousing and analytics | Load and transform in SQL | Covers steps 1 to 4 of the data flow |
+| Enterprise BI | Incremental load with watermarks | The pipeline that the article's sample builds |
+
+| Chooser option | Evidence |
+|---|---|
+| Greenfield lakehouse | Scenario details, recommended and not recommended scenarios. The two suggested alternatives are a reading of this project |
+| Data warehousing and analytics | Data flow, scenario details, and Alternatives. The article suggests adding Real-Time Intelligence for streaming, the link to Analytics end-to-end is a reading of this project |
+| Enterprise BI | Introduction, scenario details, and "When to use this architecture" |
+| Analytics end-to-end | Scenario details and potential use cases |
+
+| Article note | Evidence |
+|---|---|
+| Default semantic model | Microsoft Learn: Power BI semantic models in Microsoft Fabric |
+| Direct Lake fallback | Microsoft Learn: How Direct Lake works, Integrate Direct Lake security |
+| Direction of the incremental load | Contradiction within the article (metadata-driven ingestion framework) |
+| Reason for DirectQuery | Contradiction within the article (storage modes) |
+| Materialized views | Not described in the materialized lake views documentation. Not tested |

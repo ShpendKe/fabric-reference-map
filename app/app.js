@@ -63,7 +63,7 @@ const ICONS = {
 const icon = (name, cls = "") =>
   `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ICONS.app}</svg>`;
 
-const state = { manifest: [], plat: null, explain: {}, details: {}, waf: {}, qs: [], arch: null, ref: null, view: "detailed", sel: null, zoom: 0, index: new Map(), back: false, glossaryQ: "" };
+const state = { manifest: [], plat: null, explain: {}, details: {}, waf: {}, chooser: {}, qs: [], arch: null, ref: null, view: "detailed", sel: null, zoom: 0, index: new Map(), back: false, glossaryQ: "" };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -96,11 +96,18 @@ const get = (id) => state.index.get(id);
 const wlColor = (wl) => state.plat.workloads[wl]?.color || "var(--pc)";
 const selected = () => (state.sel ? get(state.sel)?.item : null);
 
+/* ---------- Main path and article notes ---------- */
+const mainPath = () => state.arch.main?.path || null;
+const updatesFor = (id) => (state.arch.updates || []).filter((x) => x.items.includes(id));
+// Components an article offers as an option or alternative. Their note starts with that word.
+const isAlternative = (id) => /^(Alternative|Optional):/.test(state.arch.notes?.[id] || "");
+
 /* ---------- URL state ---------- */
 function readParams() {
   const p = new URLSearchParams(location.search);
   state.ref = p.get("ref") || state.manifest[0].id;
   state.view = p.get("view") === "simple" ? "simple" : "detailed";
+  // Without "uc" the main path opens. "uc=none" shows the whole architecture.
   state.sel = p.get("uc");
   // Quality lens: every pillar is on by default. "q=none" turns all off, "q=rel,sec" keeps a subset.
   const q = p.get("q");
@@ -112,7 +119,7 @@ function writeParams() {
   const p = new URLSearchParams();
   p.set("ref", state.ref);
   p.set("view", state.view);
-  if (state.sel) p.set("uc", state.sel);
+  if (state.sel !== mainPath()) p.set("uc", state.sel || "none");
   const allQ = (state.waf?.pillars || []).length;
   if (state.qs.length < allQ) p.set("q", state.qs.length ? state.qs.join(",") : "none");
   const t = document.documentElement.dataset.theme;
@@ -158,8 +165,8 @@ function renderPlatform() {
 }
 
 function renderUseCases() {
-  const card = (u, agent) => `<button class="uc-card ${agent ? "agent" : ""} ${state.sel === u.id ? "on" : ""}" data-uc="${esc(u.id)}">
-    <span class="ar">${esc(agent ? u.type : u.area)}</span><span class="nm">${esc(u.name)}</span><span class="sm">${esc(u.summary)}</span></button>`;
+  const card = (u, agent) => `<button class="uc-card ${u.id === mainPath() ? "main" : ""} ${agent ? "agent" : ""} ${state.sel === u.id ? "on" : ""}" data-uc="${esc(u.id)}">
+    <span class="ar">${esc(agent ? u.type : u.area)}${u.id === mainPath() ? '<em class="start">Start here</em>' : ""}</span><span class="nm">${esc(u.name)}</span><span class="sm">${esc(u.summary)}</span></button>`;
   const a = state.arch;
   // Teams & personas work as a filter: select one to see its components and the paths it takes part in
   const teams = `<div class="team-row"><span class="team-lbl">Teams & personas</span>${state.plat.teams.map((g) =>
@@ -204,7 +211,8 @@ function renderLegend() {
   const w = state.plat.workloads;
   const keys = ["df", "ol", "de", "dw", "rti", "ds", "db", "iq", "pbi"];
   $("#legend").innerHTML = keys.map((k) => `<span><i style="background:${w[k].color}"></i>${esc(w[k].name)}</span>`).join("")
-    + `<span><i class="mode stream" style="border-radius:50%"></i>Stream</span><span><i class="mode batch" style="border-radius:50%"></i>Batch</span><span><i class="mode cdc" style="border-radius:50%"></i>CDC</span>`;
+    + `<span><i class="mode stream" style="border-radius:50%"></i>Stream</span><span><i class="mode batch" style="border-radius:50%"></i>Batch</span><span><i class="mode cdc" style="border-radius:50%"></i>CDC</span><span><i class="lg-alt"></i>Option or alternative in the article</span>`
+    + ((state.arch.updates || []).length ? `<span><i class="lg-upd">!</i>Article vs. today</span>` : "");
 }
 
 /* ---------- Use case focus ---------- */
@@ -257,6 +265,16 @@ function applyFocus() {
     el.classList.toggle("rec", !inScope && !!it.practice);
     el.classList.toggle("xc", cross && inScope);
   });
+  // Step numbers on the path, dotted borders for options, and a marker where the article differs from today
+  canvas.querySelectorAll(".tile").forEach((el) => {
+    const id = el.dataset.id;
+    const n = u?.stages ? u.stages.findIndex((st) => st.includes(id)) + 1 : 0;
+    el.querySelector(".stepno")?.remove();
+    if (n) el.insertAdjacentHTML("beforeend", `<span class="stepno" title="Step ${n}">${n}</span>`);
+    el.querySelector(".upd")?.remove();
+    if (updatesFor(id).length) el.insertAdjacentHTML("beforeend", '<span class="upd" title="Article vs. today">!</span>');
+    el.classList.toggle("alt-opt", isAlternative(id));
+  });
   canvas.querySelector(".xc-band")?.classList.toggle("on", !!u?.stages);
   canvas.querySelector(".p-cloud")?.classList.toggle("xc-on", !!u?.stages);
   canvas.querySelectorAll(".uc-card").forEach((el) => {
@@ -282,19 +300,25 @@ const medLabel = (list) => list.map((x) => x.endsWith("?") ? `${cap(x.slice(0, -
 function renderPathbar(u) {
   const bar = $("#pathbar");
   const qs = pillars();
+  const src = state.arch.source;
+  const notes = qs.reduce((n, p) => n + (state.arch.waf?.[p.id]?.length || 0), 0);
+  const upd = (state.arch.updates || []).length;
+  const main = mainPath();
+  // The same row for every selection: source article, notes on it, and quality details
+  const meta = `<span class="meta">${src ? `<a class="based-on" href="${esc(src.url)}" target="_blank" rel="noopener">Based on: ${esc(src.title)} ↗</a>` : ""}
+    ${upd ? `<button class="q-open upd-open" data-updates><i>!</i>Article vs. today · ${upd}</button>` : ""}
+    ${qs.length ? `<button class="q-open" data-quality>Quality details${notes ? ` · ${notes} ${notes === 1 ? "note" : "notes"}` : ""}</button>` : ""}</span>`;
   if (!u) {
-    const src = state.arch.source;
-    const notes = qs.reduce((n, p) => n + (state.arch.waf?.[p.id]?.length || 0), 0);
-    const qOpen = qs.length ? `<button class="q-open" data-quality>Quality details${notes ? ` · ${notes} ${notes === 1 ? "note" : "notes"} from the article` : ""}</button>` : "";
-    bar.innerHTML = `<span class="lead">${esc(state.arch.description)}</span>${src ? `<a class="based-on" href="${esc(src.url)}" target="_blank" rel="noopener">Based on: ${esc(src.title)} ↗</a>` : ""}${qOpen}`;
+    bar.innerHTML = `<span class="lead">${esc(state.arch.description)}</span>${main ? `<button class="clear" data-uc="${esc(main)}">Show main path</button>` : ""}${meta}`;
     return;
   }
   if (u.uses) {
-    bar.innerHTML = `<span class="uc-name">${esc(u.name)} work with:</span><span class="step">${u.uses.filter((id) => get(id)).map((id) => `<button class="pill" data-open="${esc(id)}">${esc(get(id).item.name)}</button>`).join("")}</span><button class="clear" data-uc="">Clear</button>${u.summary ? `<span class="uc-sum">${esc(u.summary)} Paths they take part in stay bright.</span>` : ""}`;
+    bar.innerHTML = `<span class="uc-name">${esc(u.name)} work with:</span><span class="step">${u.uses.filter((id) => get(id)).map((id) => `<button class="pill" data-open="${esc(id)}">${esc(get(id).item.name)}</button>`).join("")}</span><button class="clear" data-uc="">Show all</button>${u.summary ? `<span class="brk"></span><span class="uc-sum">${esc(u.summary)} Paths they take part in stay bright.</span>` : ""}${meta}`;
     return;
   }
-  const steps = u.stages.map((s) => `<span class="step">${s.map((id) => `<button class="pill" data-open="${esc(id)}">${esc(get(id)?.item.name || id)}</button>`).join("")}${s.some((id) => ONELAKE.includes(id)) ? '<span class="ol-tag">in OneLake</span>' : ""}${s.includes("lakehouse") && u.medallion ? `<span class="ol-tag">${esc(medLabel(u.medallion))}</span>` : ""}</span>`);
-  bar.innerHTML = `<span class="uc-name">${esc(u.name)}:</span>${steps.join('<span class="arrow">→</span>')}<button class="clear" data-uc="">Clear</button>${u.summary ? `<span class="uc-sum">${esc(u.summary)}</span>` : ""}`;
+  const labels = u.id === main ? state.arch.main.steps || [] : [];
+  const steps = u.stages.map((s, i) => `<span class="step"><span class="stepno">${i + 1}</span>${labels[i] ? `<b>${esc(labels[i])}</b>` : ""}${s.map((id) => `<button class="pill" data-open="${esc(id)}">${esc(get(id)?.item.name || id)}</button>`).join("")}${s.some((id) => ONELAKE.includes(id)) ? '<span class="ol-tag">in OneLake</span>' : ""}${s.includes("lakehouse") && u.medallion ? `<span class="ol-tag">${esc(medLabel(u.medallion))}</span>` : ""}</span>`);
+  bar.innerHTML = `<span class="uc-name">${u.id === main ? "Main path · " : ""}${esc(u.name)}:</span>${steps.join('<span class="arrow">→</span>')}<button class="clear" data-uc="">Show all</button>${u.summary ? `<span class="brk"></span><span class="uc-sum">${esc(u.summary)}</span>` : ""}${meta}`;
 }
 
 /* ---------- Wires ---------- */
@@ -475,7 +499,7 @@ function showItem(id) {
   const teamHtml = teams.length ? `<h4>Used by</h4><div class="links">${teams.map((t) => `<button data-team="${esc(t.id)}">${esc(t.name)}</button>`).join("")}</div>` : "";
   openDrawer(`${back}<span class="kicker">${esc(wl || e.group)}</span><h3>${esc(it.name)}${pv}</h3>
     ${x.plain ? `<p class="plain">${esc(x.plain)}</p>` : it.summary ? `<p class="plain">${esc(it.summary)}</p>` : ""}
-    ${scopeNote(id)}${flow}${deep}${qualityHtml(id)}${tabHtml ? `<h4>Examples & context</h4>${tabHtml}` : ""}${teamHtml}${ucHtml}${learn}`, it.wl ? wlColor(it.wl) : "var(--p-teams)");
+    ${scopeNote(id)}${updatesFor(id).map(updateHtml).join("")}${flow}${deep}${qualityHtml(id)}${tabHtml ? `<h4>Examples & context</h4>${tabHtml}` : ""}${teamHtml}${ucHtml}${learn}`, it.wl ? wlColor(it.wl) : "var(--p-teams)");
 }
 // Selected pillars, always in framework order
 const pillars = () => (state.waf.pillars || []).filter((p) => state.qs.includes(p.id));
@@ -514,6 +538,29 @@ function showQuality() {
     <p class="q-src">${learnLink(q.learn, `Well-Architected: ${q.name} for Fabric`)}</p></section>`;
   };
   openDrawer(`<span class="kicker">Quality lens · Well-Architected</span>${qs.length > 1 ? `<h3>${qs.length} pillars</h3>` : ""}${qs.map(block).join("")}`, qs[0].color);
+}
+const updateHtml = (x) => `<section class="upd-box"><span class="upd-st">${esc(x.status)}</span><b>${esc(x.title)}</b>
+  <dl><dt>Article</dt><dd>${esc(x.article)}</dd><dt>Today</dt><dd>${esc(x.today)}</dd></dl><p class="q-src">${learnLink(x.learn)}</p></section>`;
+function showUpdates() {
+  state.back = false;
+  state.openId = null;
+  const a = state.arch;
+  openDrawer(`<span class="kicker">${esc(a.name)}</span><h3>Article vs. today</h3>
+    <p class="plain">Where the article is outdated, contradicts itself, or could not be confirmed in the current documentation.</p>
+    ${a.updates.map((x) => `${updateHtml(x)}<div class="links upd-links">${linkBtns(x.items)}</div>`).join("")}
+    <p class="hint-line">Notes of this community project, checked on December 31, 2026. Not a statement by Microsoft.</p>`, "var(--accent)");
+}
+function showChooser() {
+  state.back = false;
+  state.openId = null;
+  const c = state.chooser;
+  const label = (id) => state.manifest.find((m) => m.id === id);
+  openDrawer(`<span class="kicker">Reference architectures</span><h3>Which one fits?</h3><p class="plain">${esc(c.intro)}</p>
+    ${c.options.map((o) => `<section class="ch-card" data-tone="${esc(label(o.ref).tone)}"><h4>${esc(o.when)}</h4>
+      <button class="ch-go" data-ref="${esc(o.ref)}">${esc(label(o.ref).label)} →</button>
+      <ul>${o.choose.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+      ${o.avoid ? `<p class="fit-h">Look elsewhere when</p><ul>${o.avoid.map((x) => `<li>${esc(x.text)} <button class="alt" data-ref="${esc(x.ref)}">${esc(label(x.ref).label)}</button></li>`).join("")}</ul>` : ""}</section>`).join("")}
+    <p class="hint-line">The architectures can be combined. They share the same Fabric platform.</p>`, "var(--accent)");
 }
 function scopeNote(id) {
   const scope = archScope();
@@ -623,14 +670,16 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button, .tile");
   if (!b) return;
   if (b.dataset.ref) {
-    if (b.dataset.ref === state.ref) return;
+    if (b.dataset.ref === state.ref) { closeDrawer(); return; }
     state.ref = b.dataset.ref;
-    state.sel = null;
+    state.sel = undefined; // open the main path
     loadRef().then(() => $(`.ref-tab[data-ref="${CSS.escape(state.ref)}"]`)?.focus()).catch(showError);
     return;
   }
   if (b.dataset.view) { state.view = b.dataset.view; render(); return; }
   if ("quality" in b.dataset) { showQuality(); return; }
+  if ("updates" in b.dataset) { showUpdates(); return; }
+  if ("chooser" in b.dataset) { showChooser(); return; }
   if ("qp" in b.dataset) {
     const id = b.dataset.qp;
     state.qs = id === "*" ? (state.waf.pillars || []).map((p) => p.id) : !id ? [] : state.qs.includes(id) ? state.qs.filter((x) => x !== id) : state.qs.concat(id);
@@ -712,7 +761,8 @@ window.addEventListener("resize", () => requestAnimationFrame(fit));
 /* ---------- Reference architectures ---------- */
 function renderRefs() {
   $("#refs").innerHTML = state.manifest.map((m) =>
-    `<button class="ref-tab" data-ref="${esc(m.id)}" data-tone="${esc(m.tone)}" aria-pressed="${m.id === state.ref}"><i></i>${esc(m.label)}</button>`).join("");
+    `<button class="ref-tab" data-ref="${esc(m.id)}" data-tone="${esc(m.tone)}" aria-pressed="${m.id === state.ref}"><i></i>${esc(m.label)}</button>`).join("")
+    + `<button class="ch-open" data-chooser>Which one fits?</button>`;
 }
 
 async function loadRef() {
@@ -720,25 +770,28 @@ async function loadRef() {
   document.documentElement.dataset.tone = state.manifest.find((m) => m.id === state.ref)?.tone || "";
   renderRefs();
   buildIndex();
-  if (state.sel && !get(state.sel)) state.sel = null;
+  if (state.sel === "none") state.sel = null;
+  else if (!state.sel || !["uc", "team"].includes(get(state.sel)?.kind)) state.sel = mainPath();
   closeDrawer();
   render();
 }
 
 async function init() {
   try {
-    const [manifest, plat, explain, details, waf] = await Promise.all([
+    const [manifest, plat, explain, details, waf, chooser] = await Promise.all([
       fetch("architectures/manifest.json", { cache: "no-store" }).then((r) => r.json()),
       loadYaml("platform.yaml"),
       loadYaml("explain.yaml"),
       loadYaml("details.yaml"),
       loadYaml("waf.yaml"),
+      loadYaml("chooser.yaml"),
     ]);
     state.manifest = manifest;
     state.plat = plat;
     state.explain = explain || {};
     state.details = details || {};
     state.waf = waf || {};
+    state.chooser = chooser;
     readParams();
     const pids = (state.waf.pillars || []).map((p) => p.id);
     state.qs = state.qs === null ? pids : state.qs.filter((id) => pids.includes(id));

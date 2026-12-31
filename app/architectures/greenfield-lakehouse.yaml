@@ -8,6 +8,26 @@ source:
 panel_title: Data flows
 use_case_label: Paths from the article
 
+# The path that opens first, with one label per stage
+main:
+  path: g-cold
+  steps: [Collect, Ingest, Store, Refine, Publish, Read, Use]
+
+# Places where the article and the current product documentation differ
+updates:
+  - items: [semanticmodel]
+    status: Outdated
+    title: No default semantic model anymore
+    article: "Every lakehouse includes a default semantic model that the system creates automatically."
+    today: "Since September 5, 2025, Fabric no longer creates default semantic models. Create a semantic model yourself and choose its tables."
+    learn: https://learn.microsoft.com/fabric/data-warehouse/semantic-models
+  - items: [directlake]
+    status: Imprecise
+    title: When Direct Lake falls back to DirectQuery
+    article: "Row-level security in the semantic model can trigger a fallback to DirectQuery."
+    today: "The trigger is row-level security defined at the SQL analytics endpoint, and only for Direct Lake on SQL. Direct Lake on OneLake has no fallback."
+    learn: https://learn.microsoft.com/fabric/fundamentals/direct-lake-how-it-works#directquery-fallback
+
 # Components the article uses. Everything else is dimmed.
 scope: [pipeline, dataflow, eventstream, rthub, lakehouse, notebook, datascience, warehouse, sqlendpoint, semanticmodel, directlake, eventhouse, kql, activator, rtdashboard, copilot, purview, c-pbi, c-excel, c-automate, c-apps, c-teams, z-entra, z-pl, z-cap, z-dbx, z-aml, eventhubs, kafka]
 

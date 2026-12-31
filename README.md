@@ -11,11 +11,17 @@ This is an unofficial community project. It has the same layout as [fabric-refer
 | Data warehousing & analytics | Violet | [Data warehousing and analytics in Microsoft Fabric](https://learn.microsoft.com/azure/architecture/example-scenario/data/data-warehouse) |
 | Enterprise BI | Amber | [Use Microsoft Fabric to design an enterprise BI solution](https://learn.microsoft.com/azure/architecture/example-scenario/analytics/enterprise-bi-microsoft-fabric) |
 
+## How to read it
+
+1. **Start with the main path.** Each architecture opens on one path with numbered steps. The rest is dimmed. Select another path, or **Show all** for the whole architecture. The articles do not rank their paths, so the choice of the main path is a decision of this project.
+2. **Not sure which architecture?** Open **Which one fits?**. The reasons come from the scenario, use case, and alternatives sections of the articles.
+3. **Article vs. today.** An exclamation mark shows where an article is outdated, contradicts itself, or could not be confirmed in the current Microsoft documentation (checked on December 31, 2026).
+
 ## What the map shows
 
 - **Only components from the articles.** A component is on the map when at least one of the four articles names it. Components the selected article does not name are dimmed. Four operations topics (infrastructure as code, Git and deployment pipelines, workspace monitoring, capacity metrics) show as recommended with a dashed border instead.
 - **Only connections from the articles.** Every arrow is listed one by one in the YAML. A double-headed arrow means that a tool reads from the store and writes back.
-- **Alternatives** from an article are in scope, and their details say "Alternative".
+- **Alternatives** from an article are in scope, have a dotted border, and their details say "Alternative" or "Optional".
 - **Teams & personas, the quality lens, and the component explanations** are additions of this project. They are not part of the articles.
 
 [docs/verification.md](docs/verification.md) lists where each component and path appears in its article.
@@ -45,7 +51,7 @@ The deploy workflow runs the same check. It rejects unknown ids, duplicate keys,
 |---|---|---|
 | `ref` | `greenfield-lakehouse`, `analytics-end-to-end`, `data-warehouse`, `enterprise-bi` | First entry |
 | `view` | `simple`, `detailed` | `detailed` |
-| `uc` | A path or team `id` | none |
+| `uc` | A path or team `id`, or `none` for the whole architecture | Main path |
 | `q` | Quality lens pillars, comma-separated: `rel`, `sec`, `cost`, `ops`, `perf`, or `none` | all |
 | `theme` | `light`, `dark` | system setting |
 
@@ -53,8 +59,10 @@ The deploy workflow runs the same check. It rejects unknown ids, duplicate keys,
 
 1. Copy a file in `app/architectures/`, change the `id`, and fill in `source`, `scope`, `sources`, `use_cases`, `notes`, and `waf`.
 2. Give every path `stages` (the steps in the bar under the header) and `links` (the arrows, `a > b` or `a <> b`).
-3. Add it to `app/architectures/manifest.json` with a `tone` (`green`, `blue`, `violet`, or `amber`). A new tone needs colors in `app/styles.css`.
-4. Record the evidence in `docs/verification.md`.
+3. Set `main` (the path that opens first and one label per stage) and, if needed, `updates` (article vs. today, with a Microsoft Learn link).
+4. Add it to `app/architectures/manifest.json` with a `tone` (`green`, `blue`, `violet`, or `amber`). A new tone needs colors in `app/styles.css`.
+5. Add an option to `app/chooser.yaml`.
+6. Record the evidence in `docs/verification.md`.
 
 ## Disclaimer
 

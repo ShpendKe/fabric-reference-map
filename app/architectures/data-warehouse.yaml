@@ -8,6 +8,11 @@ source:
 panel_title: Data flows
 use_case_label: Paths from the article
 
+# The path that opens first, with one label per stage
+main:
+  path: w-load
+  steps: [Collect, Ingest, Store and transform, Publish, Read, Use]
+
 scope: [copyjob, pipeline, dataflow, mirroring, openmirroring, shortcut, gateway, copilot, catalog, purview, domains, lineage, warehouse, lakehouse, sqlendpoint, semanticmodel, directlake, notebook, c-pbi, z-entra, z-kv, z-policy, z-git, z-cap, z-adls, adf, z-dbx, eventstream, eventhouse]
 
 sources:
