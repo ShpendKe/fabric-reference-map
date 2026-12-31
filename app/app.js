@@ -160,7 +160,7 @@ function renderPlatform() {
   const serve = `<div class="sec serve">${head("serve", 4)}${P.serve.groups.map((g) =>
     `<div class="grp"><div class="grp-name">${esc(g.group)}</div>${tiles(g.items, "")}</div>`).join("")}</div>`;
   return `<section class="panel p-plat" id="p-plat">
-    <div class="plat-banner"><span class="logo"></span><strong>Microsoft Fabric</strong><span>One SaaS platform for data, analytics, and AI</span></div>
+    <div class="plat-banner"><strong>Microsoft Fabric</strong><span>One SaaS platform for data, analytics, and AI</span></div>
     <div class="plat-grid">${sec("ingest", "ingest", 1)}${store}${sec("process", "process", 3)}${serve}
       <div class="xc-band">${sec("governance", "gov", 0, "auto")}${sec("assist", "assist")}</div></div>
   </section>`;
