@@ -469,3 +469,51 @@ button.medal:hover { border-color: #0f8f7e; }
 @media (max-width: 900px) { .sticky { position: static; } .pathbar .uc-sum, .pathbar .meta { flex-basis: 100%; margin-left: 0; } }
 .drawer:not(.open) { box-shadow: none; }
 .pathbar .brk { flex-basis: 100%; height: 0; }
+.pathbar .flow-steps { display: contents; }
+
+/* Phones: one readable column. A selected path shows only its own components, in step order by phase. */
+@media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
+  .sticky { position: static; }
+  .topbar { padding: 8px 12px; gap: 8px; }
+  .topbar .sub, .topbar .logo, .seg[aria-label="Zoom"] { display: none; }
+  .controls { flex-wrap: nowrap; width: 100%; }
+  .controls .icon-btn { margin-left: auto; }
+  .refs, .qbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-left: 12px; padding-right: 12px; }
+  .refs > *, .qbar > * { flex: none; }
+  .qbar .q-hint { display: none; }
+  .pathbar { padding: 8px 12px; }
+  .pathbar .flow-steps, .pathbar .uc-sum, .pathbar .brk { display: none; }
+  .pathbar .uc-name { flex: 1; }
+  .pathbar .meta { flex-basis: 100%; margin-left: 0; }
+
+  .stage { overflow: visible; padding: 12px 12px 8px; }
+  .canvas { position: static; width: auto; display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+  .wires { display: none; }
+  .left { gap: 14px; }
+  .p-uc { order: -1; }
+  .panel > .ph .hint { display: none; }
+  .uc-wrap, .uc-wrap.no-agents { grid-template-columns: minmax(0, 1fr); }
+  .uc-grid, .uc-wrap.no-agents .uc-grid { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 4px; }
+  .uc-card { flex: 0 0 min(270px, 82%); scroll-snap-align: start; }
+  .team-row { flex-wrap: nowrap; overflow-x: auto; }
+  .team-row > *, .team-chip { flex: none; }
+  .team-grp { flex-wrap: nowrap; }
+  .plat-banner { flex-wrap: wrap; row-gap: 0; }
+  .plat-grid { display: flex; flex-direction: column; gap: 12px; }
+  .xc-band { grid-template-columns: minmax(0, 1fr); }
+  .canvas .tiles, .sec.gov .tiles.auto { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .tile { min-height: 44px; padding: 7px 10px; }
+  .tile .nm { font-size: 14px; }
+  .tile .sb { font-size: 12px; white-space: normal; }
+
+  .canvas:not(.focus) .tile.oos,
+  .canvas:not(.focus) .grp:not(:has(.tile:not(.oos))),
+  .canvas.focus .tile:not(.on),
+  .canvas.focus .grp:not(:has(.tile.on)),
+  .canvas.focus .sec:not(:has(.tile.on)),
+  .canvas.focus .xc-band:not(:has(.tile.on)),
+  .canvas.focus .medallion:not(.on),
+  .canvas.focus .chips,
+  .canvas.focus .panel:not(.p-uc):not(:has(.tile.on)),
+  .canvas.focus .left:not(:has(.tile.on)) { display: none; }
+}

@@ -17,6 +17,8 @@ This is an unofficial community project. It has the same layout as [fabric-refer
 2. **Not sure which architecture?** Open **Which one fits?**. The reasons come from the scenario, use case, and alternatives sections of the articles.
 3. **Article vs. today.** An exclamation mark shows where an article is outdated, contradicts itself, or could not be confirmed in the current Microsoft documentation (checked on December 31, 2026).
 
+On a phone, the map becomes one column without arrows. A selected path shows only its own components with their step numbers.
+
 ## What the map shows
 
 - **Only components from the articles.** A component is on the map when at least one of the four articles names it. Components the selected article does not name are dimmed. Four operations topics (infrastructure as code, Git and deployment pipelines, workspace monitoring, capacity metrics) show as recommended with a dashed border instead.

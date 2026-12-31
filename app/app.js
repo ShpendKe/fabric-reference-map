@@ -3,6 +3,8 @@
    architectures/<ref>.yaml holds sources, agents, paths, arrows, and notes of one reference architecture. */
 
 const CANVAS_W = 1760;
+// Phones get one column at full size without arrows. Keep the query in sync with styles.css.
+const PHONE = matchMedia("(max-width: 700px), (max-height: 500px) and (pointer: coarse)");
 
 /* Small line icons, 24x24 viewBox, stroke only */
 const ICONS = {
@@ -318,13 +320,14 @@ function renderPathbar(u) {
   }
   const labels = u.id === main ? state.arch.main.steps || [] : [];
   const steps = u.stages.map((s, i) => `<span class="step"><span class="stepno">${i + 1}</span>${labels[i] ? `<b>${esc(labels[i])}</b>` : ""}${s.map((id) => `<button class="pill" data-open="${esc(id)}">${esc(get(id)?.item.name || id)}</button>`).join("")}${s.some((id) => ONELAKE.includes(id)) ? '<span class="ol-tag">in OneLake</span>' : ""}${s.includes("lakehouse") && u.medallion ? `<span class="ol-tag">${esc(medLabel(u.medallion))}</span>` : ""}</span>`);
-  bar.innerHTML = `<span class="uc-name">${u.id === main ? "Main path · " : ""}${esc(u.name)}:</span>${steps.join('<span class="arrow">→</span>')}<button class="clear" data-uc="">Show all</button>${u.summary ? `<span class="brk"></span><span class="uc-sum">${esc(u.summary)}</span>` : ""}${meta}`;
+  bar.innerHTML = `<span class="uc-name">${u.id === main ? "Main path · " : ""}${esc(u.name)}:</span><span class="flow-steps">${steps.join('<span class="arrow">→</span>')}</span><button class="clear" data-uc="">Show all</button>${u.summary ? `<span class="brk"></span><span class="uc-sum">${esc(u.summary)}</span>` : ""}${meta}`;
 }
 
 /* ---------- Wires ---------- */
 function drawWires() {
   const canvas = $("#canvas"), g = $("#wire-g");
   if (!canvas || !g) return;
+  if (PHONE.matches) { g.innerHTML = ""; return; }
   const scale = currentScale();
   const cr = canvas.getBoundingClientRect();
   const R = (el) => {
@@ -428,6 +431,7 @@ function drawWires() {
 
 /* ---------- Zoom and fit ---------- */
 function currentScale() {
+  if (PHONE.matches) return 1;
   const avail = $("#stage").clientWidth - 40;
   const fitScale = Math.min(1, avail / CANVAS_W);
   return Math.max(0.3, Math.min(1.6, fitScale * Math.pow(1.2, state.zoom)));
@@ -435,6 +439,11 @@ function currentScale() {
 function fit() {
   const canvas = $("#canvas"), sizer = $("#sizer");
   const s = currentScale();
+  if (PHONE.matches) {
+    canvas.style.transform = sizer.style.width = sizer.style.height = "";
+    drawWires();
+    return;
+  }
   canvas.style.transform = `scale(${s})`;
   sizer.style.width = `${CANVAS_W * s}px`;
   sizer.style.height = `${canvas.offsetHeight * s}px`;
