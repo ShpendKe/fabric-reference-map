@@ -187,11 +187,11 @@ function render() {
   const html = [
     `<div class="left">
       ${panel("p-sources", "Sources", "db", groups(A.sources), A.name)}
-      ${panel("p-ext", "External ingestion", "plug", groups(P.external_ingestion), "Optional")}
+      ${panel("p-ext", "External ingestion", "plug", groups(P.external_ingestion), "Outside Fabric")}
     </div>`,
     renderUseCases(),
     renderPlatform(),
-    panel("p-cons", "Consumers", "share", groups(cons, "one"), "Every path keeps permissions"),
+    panel("p-cons", "Consumers", "share", groups(cons, "one"), "Where the results are used"),
     panel("p-cloud", "Azure & integrations", "cloud", `<div class="tiles three" style="gap:14px">${P.cloud.map((g) =>
       `<div class="grp"><div class="grp-name">${esc(g.group)}</div><div class="tiles one">${g.items.map((i) => tile(i)).join("")}</div></div>`).join("")}</div>`),
     `<svg class="wires" id="wires" aria-hidden="true"><defs>
@@ -555,7 +555,7 @@ function showUpdates() {
   state.openId = null;
   const a = state.arch;
   openDrawer(`<span class="kicker">${esc(a.name)}</span><h3>Article vs. today</h3>
-    <p class="plain">Where the article is outdated, contradicts itself, or could not be confirmed in the current documentation.</p>
+    <p class="plain">Where the article is outdated, contradicts itself, is easy to misread, or could not be confirmed in the current documentation.</p>
     ${a.updates.map((x) => `${updateHtml(x)}<div class="links upd-links">${linkBtns(x.items)}</div>`).join("")}
     <p class="hint-line">Notes of this community project, checked on December 31, 2026. Not a statement by Microsoft.</p>`, "var(--accent)");
 }
@@ -575,7 +575,7 @@ function scopeNote(id) {
   const scope = archScope();
   const it = get(id)?.item || {};
   if (!scope || scope.has(id) || it.always) return "";
-  if (it.practice) return `<p class="oos-note">Not named in the ${esc(state.arch.name)} article, but recommended for every Fabric platform.</p>`;
+  if (it.practice) return `<p class="oos-note">Not named in the ${esc(state.arch.name)} article, but this project recommends it for every Fabric platform.</p>`;
   return `<p class="oos-note">Not part of the ${esc(state.arch.name)} reference architecture. Shown for context.</p>`;
 }
 // Deeper sections from details.yaml: fact sheet, how it works, when to use, tips and pitfalls.

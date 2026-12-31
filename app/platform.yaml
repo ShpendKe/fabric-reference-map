@@ -27,7 +27,7 @@ external_ingestion:
   - group: Partners & on-premises
     items:
       - {id: gateway, name: On-premises data gateway, sub: Private network access, icon: lock, wl: ext, summary: "Reach databases and files behind the firewall for pipelines, copy jobs, and dataflows.", learn: "https://learn.microsoft.com/data-integration/gateway/service-gateway-onprem"}
-      - {id: kafka, name: Kafka & Confluent, sub: Streaming brokers, icon: stream, wl: ext, summary: "Apache Kafka, Confluent Cloud, and Amazon MSK as Eventstream sources.", learn: "https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-source-apache-kafka"}
+      - {id: kafka, name: Kafka & Confluent, sub: Streaming brokers, icon: stream, wl: ext, summary: "Apache Kafka, Confluent Cloud, and Amazon MSK as eventstream sources.", learn: "https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-source-apache-kafka"}
       - {id: dataverse, name: Dynamics 365 & Dataverse, sub: Link to Fabric, icon: app, wl: ext, summary: "Dataverse tables appear in OneLake through Link to Fabric, without copy pipelines.", learn: "https://learn.microsoft.com/power-apps/maker/data-platform/azure-synapse-link-view-in-fabric"}
 
 platform:
@@ -46,7 +46,7 @@ platform:
 
   store:
     title: Store · OneLake
-    hint: One copy of data in open Delta format
+    hint: One data lake with tables in Delta format
     items:
       - {id: lakehouse, name: Lakehouse, sub: Files and Delta tables, icon: lake, wl: de, summary: "Bronze, silver, and gold layers with a SQL analytics endpoint.", learn: "https://learn.microsoft.com/fabric/data-engineering/lakehouse-overview"}
       - {id: warehouse, name: Warehouse, sub: Transactional T-SQL, icon: warehouse, wl: dw, summary: Multi-table transactions and dimensional models on Delta tables., learn: "https://learn.microsoft.com/fabric/data-warehouse/data-warehousing"}
@@ -81,13 +81,13 @@ platform:
     groups:
       - group: Business context
         items:
-          - {id: semanticmodel, name: Semantic model, sub: Trusted measures and KPIs, icon: model, wl: pbi, summary: "Curated measures, hierarchies, and relationships, read from OneLake with Direct Lake.", learn: "https://learn.microsoft.com/fabric/data-warehouse/semantic-models"}
+          - {id: semanticmodel, name: Semantic model, sub: Trusted measures and KPIs, icon: model, wl: pbi, summary: "Curated measures, hierarchies, and relationships. Reads data with Direct Lake, Import, or DirectQuery.", learn: "https://learn.microsoft.com/fabric/data-warehouse/semantic-models"}
       - group: Agents
         items:
           - {id: dataagent, name: Data agent, sub: Conversational Q&A, icon: agent, wl: iq, summary: "Natural-language answers over lakehouse, warehouse, KQL, semantic model, mirrored, and ontology data, publishable to Microsoft 365 Copilot, Copilot Studio, and Foundry.", learn: "https://learn.microsoft.com/fabric/data-science/concept-data-agent"}
       - group: Endpoints & actions
         items:
-          - {id: sqlendpoint, name: SQL analytics endpoint, sub: Read-only T-SQL, icon: db, wl: dw, summary: Query lakehouse and mirrored tables with T-SQL from any SQL client., learn: "https://learn.microsoft.com/fabric/data-engineering/lakehouse-sql-analytics-endpoint"}
+          - {id: sqlendpoint, name: SQL analytics endpoint, sub: Read-only T-SQL, icon: db, wl: dw, summary: "Query lakehouse, warehouse, and mirrored tables with T-SQL from any SQL client.", learn: "https://learn.microsoft.com/fabric/data-engineering/lakehouse-sql-analytics-endpoint"}
           - {id: directlake, name: Direct Lake, sub: "BI on Delta, no import", icon: bolt, wl: pbi, summary: Power BI reads Delta tables in OneLake directly., learn: "https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview"}
           - {id: graphql, name: API for GraphQL, sub: App data access, icon: api, wl: de, summary: "One GraphQL endpoint over warehouse, lakehouse, and databases.", learn: "https://learn.microsoft.com/fabric/data-engineering/api-graphql-overview"}
           - {id: modelendpoint, name: ML model endpoints, sub: Real-time scoring, icon: brain, wl: ds, preview: true, summary: Managed online endpoints for registered ML models., learn: "https://learn.microsoft.com/fabric/data-science/model-endpoints"}
@@ -102,13 +102,13 @@ platform:
       - {id: olsecurity, name: OneLake security, sub: "Row, column, folder access", icon: lock, wl: gov, summary: Role-based access enforced across Fabric engines., learn: "https://learn.microsoft.com/fabric/onelake/security/get-started-onelake-security"}
       - {id: purview, name: Microsoft Purview, sub: "Labels, DLP, audit, IRM", icon: shield, wl: gov, summary: "Sensitivity labels, data loss prevention, audit, and insider risk policies for Fabric data.", learn: "https://learn.microsoft.com/fabric/governance/microsoft-purview-fabric"}
       - {id: domains, name: Domains & endorsement, sub: Data mesh ownership, icon: domain, wl: gov, summary: Group workspaces by business area and delegate governance to domain owners., learn: "https://learn.microsoft.com/fabric/governance/domains"}
-      - {id: lineage, name: Lineage & impact analysis, sub: Upstream and downstream, icon: lineage, wl: gov, summary: See where data comes from and what breaks before you change it., learn: "https://learn.microsoft.com/fabric/governance/lineage"}
+      - {id: lineage, name: Lineage & impact analysis, sub: Upstream and downstream, icon: lineage, wl: gov, summary: See where data comes from and which items depend on it., learn: "https://learn.microsoft.com/fabric/governance/lineage"}
 
   assist:
     title: Copilot
-    hint: Assists every persona in every phase
+    hint: AI help inside the Fabric tools
     items:
-      - {id: copilot, name: Copilot in Fabric, sub: Assist every persona, icon: spark, wl: iq, summary: "Generative AI help for notebooks, SQL, KQL, pipelines, and Power BI reports.", learn: "https://learn.microsoft.com/fabric/fundamentals/copilot-fabric-overview"}
+      - {id: copilot, name: Copilot in Fabric, sub: Drafts code and queries, icon: spark, wl: iq, summary: "Generative AI help for notebooks, SQL, KQL, pipelines, and Power BI reports.", learn: "https://learn.microsoft.com/fabric/fundamentals/copilot-fabric-overview"}
 
 teams:
   # uses: the components each role works with. Clicking a team highlights them.
@@ -122,7 +122,7 @@ teams:
     items:
       - {id: t-de, name: Data engineers, icon: code, summary: "Bring data in, keep it fresh, and build the bronze and silver layers.", uses: [mirroring, openmirroring, shortcut, copyjob, pipeline, eventstream, rthub, lakehouse, eventhouse, notebook, mlv, z-git, z-adls]}
       - {id: t-ae, name: Analytics engineers, icon: code, summary: "Turn clean data into tested, business-ready models.", uses: [lakehouse, warehouse, mlv, dataflow, sqlendpoint, semanticmodel, z-git]}
-      - {id: t-ds, name: Data scientists, icon: brain, summary: "Train and serve models and use AI on text and documents.", uses: [lakehouse, notebook, datascience, modelendpoint, kql]}
+      - {id: t-ds, name: Data scientists, icon: brain, summary: "Explore data, then train and serve models.", uses: [lakehouse, notebook, datascience, modelendpoint, kql]}
       - {id: t-bi, name: BI developers, icon: chart, summary: "Build semantic models and reports.", uses: [semanticmodel, directlake, sqlendpoint, copilot, c-pbi, c-excel]}
       - {id: t-app, name: App developers, icon: api, summary: "Build apps and agents on top of Fabric data.", uses: [graphql, sqldb, modelendpoint, dataagent, c-apps, c-mcs, z-foundry]}
       - {id: t-platform, name: Platform engineers, icon: tool, summary: "Build and automate the platform as code: capacities, workspaces, networking, gateways, CI/CD, and monitoring.", uses: [z-iac, z-git, z-entra, z-kv, z-pl, z-mon, z-cap, gateway, z-adls]}
@@ -136,7 +136,7 @@ consumers:
       - {id: c-teams, name: Teams alerts, icon: bell, wl: m365, summary: Activator notifications in Teams., learn: "https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-introduction"}
   - group: Agents
     items:
-      - {id: c-mcs, name: Copilot Studio agents, icon: agent, wl: m365, summary: "Add a data agent as a tool or connected agent in a custom agent (preview).", learn: "https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-copilot-studio-tool"}
+      - {id: c-mcs, name: Copilot Studio agents, icon: agent, wl: m365, summary: "Add a data agent to a custom agent, as a tool or as a connected agent (preview).", learn: "https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-copilot-studio-tool"}
   - group: Apps & automation
     items:
       - {id: c-apps, name: Custom apps, icon: app, wl: de, summary: "Apps call GraphQL or model endpoints, or read OneLake through its storage APIs.", learn: "https://learn.microsoft.com/fabric/data-engineering/api-graphql-overview"}

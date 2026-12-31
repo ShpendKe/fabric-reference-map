@@ -13,13 +13,13 @@ main:
   path: b-incr
   steps: [Collect, Load changes, Store, Model, Report, Use]
 
-# Places where the article contradicts itself or the current product documentation
+# Places where the article contradicts itself, is easy to misread, or differs from the product documentation
 updates:
   - items: [pipeline, warehouse]
-    status: Contradiction
+    status: Easy to misread
     title: Where the incremental load writes to
-    article: "The text loads from Azure SQL Database into the warehouse, but the copy step below it moves data from the warehouse to a lakehouse."
-    today: "The map follows the described architecture: Azure SQL Database to the warehouse. The copy step matches the linked tutorial, which covers the other direction."
+    article: "The architecture copies from Azure SQL Database to the warehouse. The numbered steps summarize a tutorial that copies from a warehouse to a lakehouse."
+    today: "The map follows the architecture. When you follow the numbered steps, replace the source with your SQL database and the destination with the warehouse."
     learn: https://learn.microsoft.com/fabric/data-factory/tutorial-incremental-copy-data-warehouse-lakehouse
   - items: [semanticmodel]
     status: Contradiction
@@ -114,13 +114,14 @@ notes:
   shortcut: "Serve phase: makes data available as shared datasets."
   z-foundry: "Enrich phase: some data goes to Foundry models."
   z-aml: "Enrich phase: some data goes to Azure Machine Learning models."
-
-# Considerations from the article, by Well-Architected pillar
   sqlendpoint: Runs ad-hoc queries and lets semantic models import or query the data directly.
   gateway: Fabric manages source connections under Manage connections and gateways. The article's sample source runs in Azure.
   c-apps: The article's diagram lists applications as an output, without naming an interface.
   eventhubs: 'Ingest phase: receives data streams.'
   iothub: 'Ingest phase: receives data streams from devices.'
+  eventstream: 'Reads change data capture from SQL Server. The article names a SQL Server on a virtual machine for this option.'
+
+# Considerations from the article, by Well-Architected pillar
 waf:
   rel:
     - Availability zones provide regional resilience.
@@ -142,4 +143,4 @@ waf:
   perf:
     - "Evaluate the load on the capacity and install the Capacity Metrics app before sizing."
     - "Use Z-Order, V-Order, and materialized lake views to speed up DirectQuery."
-    - "Import gives the lowest latency when the model fits in memory and refresh delays are acceptable."
+    - "Import can give the lowest latency when the model fits in memory and refresh delays are acceptable."

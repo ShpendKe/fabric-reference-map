@@ -36,11 +36,12 @@ Checked on 2026-12-31 against the text and the diagram descriptions (alt text) o
 | Potential use cases | Copilot Studio and Foundry as consumers of data agents |
 | Recommendations | Purview Unified Catalog and Data Map, OneLake catalog, Azure Monitor |
 | Considerations | Infrastructure as code, deployment pipelines, Capacity Metrics app |
+| Platform services | The two security notes. The article has no Security section, so this project assigned them to that pillar |
 | Diagram description | On-premises sources, Azure Databricks and Snowflake as databases |
 
 | Path | Evidence |
 |---|---|
-| Databases to reports | Relational section, ingest to serve. Copy jobs stage data in a lakehouse or warehouse, mirroring brings its own SQL endpoint |
+| Databases to reports | Relational section, ingest to serve. Copy jobs stage data in a lakehouse or warehouse, mirroring brings its own SQL endpoint. Direct Lake from the serve section. The gateway for mirroring comes from the mirroring documentation, not from the article |
 | Dataverse without ETL | Dataverse section |
 | Files to medallion | Semistructured section |
 | Streaming analytics | Streaming section. Dashboard tiles run on KQL, Activator is added to a tile |
@@ -83,10 +84,10 @@ Checked on 2026-12-31 against the text and the diagram descriptions (alt text) o
 |---|---|
 | Incremental load with watermarks | Metadata-driven ingestion framework. This sample uses DirectQuery |
 | Replicate SQL Server | Ingestion and data storage. The article names mirrored databases in OneLake, but no arrow from there to a warehouse |
-| Real-time CDC | Ingestion and data storage, eventstreams. Event Hubs and IoT Hub from the diagram description |
+| Real-time CDC | Ingestion and data storage, eventstreams. The article names a SQL Server on a virtual machine. Event Hubs and IoT Hub from the diagram description. The eventhouse as destination of the CDC stream is an assumption |
 | Transform for BI | Transform the data. Dataflows write to the warehouse. The lakehouse as notebook target is an assumption, the article names no target |
 | Share datasets | Serve phase in the diagram description |
-| Enrich with ML models | Enrich phase in the diagram description |
+| Enrich with ML models | Enrich phase in the diagram description. The notebook between lakehouse and models is an assumption |
 | Data agents for business users | Serve phase in the diagram description |
 
 ## Main path, chooser, and article notes
@@ -104,13 +105,15 @@ These parts are additions of this project, checked on 2026-12-31.
 |---|---|
 | Greenfield lakehouse | Scenario details, recommended and not recommended scenarios. The two suggested alternatives are a reading of this project |
 | Data warehousing and analytics | Data flow, scenario details, and Alternatives. The article suggests adding Real-Time Intelligence for streaming, the link to Analytics end-to-end is a reading of this project |
-| Enterprise BI | Introduction, scenario details, and "When to use this architecture" |
+| Enterprise BI | Introduction, scenario details, and "When to use this architecture". The link to the greenfield lakehouse is a reading of this project |
 | Analytics end-to-end | Scenario details and potential use cases |
 
 | Article note | Evidence |
 |---|---|
 | Default semantic model | Microsoft Learn: Power BI semantic models in Microsoft Fabric |
 | Direct Lake fallback | Microsoft Learn: How Direct Lake works, Integrate Direct Lake security |
-| Direction of the incremental load | Contradiction within the article (metadata-driven ingestion framework) |
+| Direction of the incremental load | Metadata-driven ingestion framework. The article says that the steps summarize the tutorial and that this architecture copies to the warehouse instead |
+| Azure Policy | Data warehousing article, Components: Azure Policy applies only to the Fabric capacity |
+| Default dataset for Dataverse | Microsoft Learn: Power BI semantic models in Microsoft Fabric. The Dataverse documentation still describes the default dataset. Not tested |
 | Reason for DirectQuery | Contradiction within the article (storage modes) |
 | Materialized views | Not described in the materialized lake views documentation. Not tested |

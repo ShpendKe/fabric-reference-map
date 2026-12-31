@@ -11,7 +11,22 @@ use_case_label: Paths from the article
 # The path that opens first, with one label per stage
 main:
   path: e-db
-  steps: [Collect, Ingest, Store, Query and enrich, Model, Use]
+  steps: [Collect, Ingest, Store, Query and enrich, Model, Read, Use]
+
+# Places where the article and the current product documentation differ
+updates:
+  - items: [z-policy]
+    status: Imprecise
+    title: What Azure Policy covers
+    article: "Azure Policy ensures compliance, data governance, and cost control across the Fabric data platform."
+    today: "Azure Policy covers the Fabric capacity, the one part of Fabric that is an Azure resource. Workspaces and items are governed through Fabric admin settings and Microsoft Purview. The data warehousing article states this limit."
+    learn: https://learn.microsoft.com/azure/architecture/example-scenario/data/data-warehouse#components
+  - items: [semanticmodel, dataverse]
+    status: Outdated
+    title: Default dataset for Dataverse
+    article: "Build a Power BI report from the default dataset that Dataverse generates in the Fabric workspace."
+    today: "Since September 5, 2025, Fabric no longer creates default semantic models for a lakehouse. The Dataverse documentation still describes the default dataset. Not tested. Plan to create the semantic model yourself."
+    learn: https://learn.microsoft.com/fabric/data-warehouse/semantic-models
 
 scope: [mirroring, copyjob, pipeline, dataflow, shortcut, eventstream, dataagent, copilot, catalog, purview, lakehouse, warehouse, eventhouse, sqldb, notebook, datascience, kql, sqlendpoint, directlake, semanticmodel, graphql, modelendpoint, activator, rtdashboard, gateway, dataverse, eventhubs, c-pbi, c-teams, c-mcs, c-apps, c-share, z-entra, z-kv, z-iac, z-git, z-mon, z-cap, z-foundry, z-aml, z-dbx, z-adls, z-purview, z-policy, z-cost, z-azmon]
 
@@ -44,8 +59,8 @@ use_cases:
     name: Databases to reports
     area: Relational
     summary: Mirroring keeps a read-only replica in OneLake with its own SQL endpoint. Copy jobs stage data in a lakehouse or warehouse. Power BI reports on top with Direct Lake.
-    stages: [[e-azdb, e-onprem], [mirroring, copyjob], [lakehouse, warehouse], [sqlendpoint, notebook], [semanticmodel], [c-pbi]]
-    links: [e-azdb > mirroring, e-azdb > copyjob, e-onprem > gateway, gateway > mirroring, gateway > copyjob, mirroring > sqlendpoint, mirroring > lakehouse, copyjob > lakehouse, copyjob > warehouse, lakehouse > sqlendpoint, lakehouse > notebook, warehouse > notebook, warehouse > semanticmodel, sqlendpoint > semanticmodel, semanticmodel > c-pbi]
+    stages: [[e-azdb, e-onprem], [mirroring, copyjob], [lakehouse, warehouse], [sqlendpoint, notebook], [semanticmodel], [directlake], [c-pbi]]
+    links: [e-azdb > mirroring, e-azdb > copyjob, e-onprem > gateway, gateway > mirroring, gateway > copyjob, mirroring > sqlendpoint, mirroring > lakehouse, copyjob > lakehouse, copyjob > warehouse, lakehouse > sqlendpoint, lakehouse > notebook, warehouse > notebook, warehouse > semanticmodel, sqlendpoint > semanticmodel, semanticmodel > directlake, directlake > c-pbi]
   - id: e-dv
     name: Dataverse without ETL
     area: Business apps
@@ -94,14 +109,14 @@ notes:
   z-mon: "Workspace monitoring for query diagnosis, dashboards, and alerts."
   z-foundry: "Foundry agents can use Fabric data agents as domain experts."
   z-aml: "Runs models with batch endpoints. Shares the same data with Fabric through OneLake shortcuts."
-  z-policy: "Enforces compliance, data governance, and cost control across the platform."
+  z-policy: "Enforces rules on the Fabric capacity, such as allowed regions, SKUs, or tags."
   z-cost: "Shows the meters of the Fabric capacity and tracks budgets."
-
-# Considerations from the article, by Well-Architected pillar
   z-purview: Unified Catalog and Data Map hold glossary terms, scans, lineage, classification, and data health.
   z-azmon: Collects and analyzes telemetry from the Azure resources in this architecture.
   catalog: Shows data inventory, sensitivity labels, and endorsements inside Fabric and links to Purview.
   activator: Alerts on Power BI visuals and dashboard tiles by email or Teams.
+
+# Considerations from the article, by Well-Architected pillar
 waf:
   sec:
     - "Microsoft Entra ID provides single sign-on and multifactor authentication. Key Vault holds credentials for sources without integrated authentication."

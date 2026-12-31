@@ -20,7 +20,7 @@ pillars:
       - area: Isolation
         text: Dedicate capacities to critical workloads and split heavy workloads across workspaces and capacities, so one saturated capacity does not stop the rest.
       - area: Goals
-        text: Fabric targets 99.9% uptime. Define your own service level objectives for pipelines, jobs, and reports, plus recovery point and recovery time objectives.
+        text: The Well-Architected guidance states 99.9% uptime for Fabric. Define your own service level objectives for pipelines, jobs, and reports, plus recovery point and recovery time objectives.
       - area: Drills
         text: Simulate failover and failback in a non-production environment and measure recovery time and data integrity.
     tradeoffs:
@@ -133,7 +133,7 @@ pillars:
     short: Cost
     name: Cost Optimization
     color: "#b58900"
-    summary: Capacity is the main cost driver and is billed while it runs, not by how much you use it. Size it to real usage, automate pauses, and make every team own its spend.
+    summary: Capacity is the main cost driver. By default it is billed while it runs, not by how much you use it. Size it to real usage, automate pauses, and make every team own its spend.
     learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/cost-optimization
     platform:
       - area: Pricing model
@@ -261,7 +261,7 @@ pillars:
         learn: https://learn.microsoft.com/fabric/enterprise/metrics-app
       directlake:
         how: Reads Delta tables in OneLake into memory on demand, without import.
-        config: [Stay within Direct Lake guardrails, Watch for fallback to DirectQuery, which adds latency, Size the capacity for the largest models]
+        config: [Stay within Direct Lake guardrails, "With Direct Lake on SQL, watch for fallback to DirectQuery, which adds latency", Size the capacity for the largest models]
         learn: https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview
       semanticmodel:
         how: Large models and inefficient queries can exhaust memory and slow the whole capacity.

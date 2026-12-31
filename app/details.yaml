@@ -34,7 +34,7 @@ mirroring:
     - "Select only the tables you need instead of the whole database."
     - "Build silver and gold in a lakehouse on top of the mirrored tables, for example with shortcuts and materialized lake views."
   traps:
-    - "A paused capacity stops replication."
+    - "A paused capacity stops replication. After you resume the capacity, resume replication in the mirrored database too."
     - "Stopping and restarting mirroring copies all data again from the start."
 
 openmirroring:
@@ -206,7 +206,7 @@ rthub:
 dataagent:
   facts:
     Status: "Generally available"
-    Sources: "Up to five: lakehouse, warehouse, SQL database, mirrored database, KQL database, semantic model, ontology"
+    Sources: "Up to five: lakehouse, warehouse, mirrored database, KQL database, semantic model, ontology, Microsoft Graph"
     Access: "Read-only, with the permissions of the person asking"
     Requires: "Paid capacity F2 or higher"
     "Use it in": "Fabric, Microsoft 365 Copilot, Copilot Studio, Foundry, and MCP clients"
@@ -252,7 +252,7 @@ semanticmodel:
   facts:
     Language: "DAX"
     "Storage modes": "Import, DirectQuery, Direct Lake"
-    "Used by": "Power BI, Excel, data agents, Fabric IQ MCP, planning"
+    "Used by": "Power BI, Excel, data agents"
     Security: "Row-level and object-level security"
   use:
     - "Many reports should show the same numbers."
@@ -339,7 +339,7 @@ domains:
 lineage:
   facts:
     Shows: "Upstream sources and downstream items"
-    Scope: "Item level across a workspace and across workspaces"
+    Scope: "Item level, not columns. Impact analysis also covers other workspaces."
   use:
     - "You plan a change and want to know what it affects."
     - "Regulators ask how a number was built."
@@ -372,7 +372,7 @@ lakehouse:
     - "Compact small files regularly with table maintenance (OPTIMIZE)."
     - "Use schemas to separate bronze, silver, and gold."
   traps:
-    - "The SQL analytics endpoint is read-only. Write with Spark."
+    - "The SQL analytics endpoint is read-only. Write with Spark, pipelines, or dataflows."
     - "New tables can take a short time to show up in the SQL analytics endpoint."
 
 warehouse:
@@ -441,7 +441,7 @@ sqldb:
 
 notebook:
   facts:
-    Languages: "PySpark, Scala, Spark SQL, SparkR, Python"
+    Languages: "PySpark, Scala, Spark SQL, SparkR, Python, T-SQL"
     Start: "Starter pools start sessions in seconds"
     Libraries: "Managed with environments"
   use:
@@ -516,12 +516,12 @@ kql:
     - "You render results as tables or charts."
     - "You pin results to a dashboard or create an alert."
   tips:
-    - "Start every query with a time filter and the table with the fewest rows."
+    - "Start with a time filter. In a join, put the smaller table on the left."
 
 sqlendpoint:
   facts:
     Access: "Read-only T-SQL"
-    "Created for": "Every lakehouse and mirrored database"
+    "Created for": "Every lakehouse, warehouse, SQL database, and mirrored database"
     Objects: "Views, functions, and stored procedures are allowed"
     Security: "SQL permissions, or OneLake security in user identity mode"
   use:
@@ -530,7 +530,7 @@ sqlendpoint:
   avoid:
     - {text: "You need to write data with T-SQL", alt: warehouse}
   how:
-    - "Fabric creates the endpoint with the lakehouse."
+    - "Fabric creates the endpoint together with the item, for example a lakehouse."
     - "Delta tables under Tables appear as SQL tables."
     - "You connect with any SQL client."
     - "You can add views on top."

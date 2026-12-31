@@ -10,7 +10,7 @@ items:
   # ---------- Ingest ----------
   mirroring:
     plain: A live copy of an operational database inside OneLake. Fabric keeps the copy in sync, so nobody has to build or run a load job.
-    example: An order written to Azure SQL at 10:02 can be queried in OneLake moments later, without an ETL job and without extra load on the source batch window.
+    example: An order written to Azure SQL at 10:02 can be queried in OneLake shortly after, without an ETL job.
     in: Database tables (Azure SQL, SQL Server, Oracle, Snowflake, Cosmos DB, ...)
     out: Read-only Delta tables in OneLake
   openmirroring:
@@ -82,7 +82,7 @@ items:
     example: The Finance domain has its own owners who decide which datasets get the "Certified" badge.
   lineage:
     plain: A map of where data comes from and where it goes.
-    example: Before you change a column in the ERP table, you see which reports would break.
+    example: Before you change a table, you see which reports depend on it.
 
   # ---------- Store & process ----------
   lakehouse:
@@ -161,12 +161,12 @@ items:
         | summarize maxT = max(Temperature), minT = min(Temperature) by MachineId
         | where maxT - minT > 10
   sqlendpoint:
-    plain: Every lakehouse gets a read-only SQL entrance. Analysts query its tables with the SQL tools they already know.
+    plain: Every lakehouse, warehouse, and mirrored database gets a SQL entrance for reading. Analysts query its tables with the SQL tools they already know.
     example: Connect SQL Server Management Studio or VS Code and query lakehouse tables with T-SQL.
-    in: Lakehouse and mirrored tables
+    in: Lakehouse, warehouse, and mirrored tables
     out: T-SQL query results
   directlake:
-    plain: Power BI reads the tables in OneLake directly. No import copy to refresh and no slow live queries to the source.
+    plain: Power BI reads the tables in OneLake directly. There is no import copy to refresh.
     example: A large sales table shows up in a report right after the nightly load, without a separate import refresh.
     in: Delta tables in OneLake
     out: Fast Power BI reports
@@ -211,7 +211,7 @@ items:
     plain: A small program inside your network that lets Fabric reach data behind the firewall, without opening the firewall to the internet.
     example: A copy job reads an on-premises SQL Server through the gateway.
   kafka:
-    plain: Popular open-source streaming platforms. Eventstream can read from them directly.
+    plain: Platforms that pass events between systems. Eventstream can read from them directly.
     example: A payment switch publishes transactions to Kafka, and Eventstream reads them.
   dataverse:
     plain: The data store behind Dynamics 365 and Power Apps. Link to Fabric makes its tables visible in OneLake without copy pipelines.
@@ -257,7 +257,7 @@ terms:
   - {term: CDC (change data capture), def: "Reading only the rows that changed in a source system, instead of copying everything again."}
   - {term: Batch vs streaming, def: "Batch moves data in chunks on a schedule, like every night. Streaming moves each event as it happens."}
   - {term: ETL and ELT, def: "Extract, transform, load. ELT loads raw data first and transforms it inside the platform, which is the usual pattern in Fabric."}
-  - {term: Zero-copy, def: "Using data where it already is instead of copying it. Shortcuts, mirroring into OneLake, and external data sharing follow this idea."}
+  - {term: Zero-copy, def: "Using data where it already is instead of copying it. Shortcuts and external data sharing follow this idea. Mirroring does not: it keeps a replica in OneLake."}
   - {term: Apache Spark, def: "An engine that splits big data jobs across many machines. Notebooks in Fabric use it."}
   - {term: T-SQL, def: "Microsoft's SQL dialect. Used in the warehouse, the SQL analytics endpoint, and SQL database."}
   - {term: KQL, def: "Kusto Query Language. Reads like a pipeline of steps and is made for logs and time series."}
@@ -265,7 +265,7 @@ terms:
   - {term: Star schema, def: "A table design with one fact table (for example, sales) surrounded by dimension tables (customer, product, date)."}
   - {term: Data mesh, def: "Each business domain owns and publishes its own data products, with shared rules for the whole company."}
   - {term: Endorsement, def: "A badge that marks an item as Promoted or Certified, so people know which data to trust."}
-  - {term: Sensitivity label, def: "A Purview tag such as Confidential that controls who can open or export data."}
+  - {term: Sensitivity label, def: "A Purview tag such as Confidential. It can also restrict who opens or exports the data."}
   - {term: Agent, def: "An AI assistant that can reason over data and take steps toward a goal, such as answering a question or recommending an action."}
   - {term: Preview vs GA, def: "Preview features can still change and may have limits. GA (general availability) means fully supported for production."}
   - {term: Infrastructure as code (IaC), def: "Creating capacities, workspaces, and access from code files, so every environment is built the same way. For Fabric, typically Terraform and the Fabric CLI."}

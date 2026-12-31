@@ -90,12 +90,12 @@ notes:
   purview: "Foundational governance across the platform."
   z-dbx: "Alternative: can replace or complement Fabric data engineering."
   z-aml: "Alternative: can replace or complement Fabric Data Science with online inference, drift monitoring, and custom generative AI apps."
-
-# Considerations from the article, by Well-Architected pillar
   rthub: The single place to find and share streams across the organization.
   eventhubs: "Optional: a way to consume the eventstream output outside Fabric. The article's cost example includes one Standard throughput unit."
   kafka: 'Optional: the article names Apache Kafka clusters as an example of an external eventstream source.'
   datascience: Supports experimentation, model tracking, and deployment in the lakehouse environment.
+
+# Considerations from the article, by Well-Architected pillar
 waf:
   rel:
     - "Fabric replicates resources across availability zones without configuration and can self-heal in supported regions."

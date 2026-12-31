@@ -14,15 +14,15 @@ This is an unofficial community project. It has the same layout as [fabric-refer
 ## How to read it
 
 1. **Start with the main path.** Each architecture opens on one path with numbered steps. The rest is dimmed. Select another path, or **Show all** for the whole architecture. The articles do not rank their paths, so the choice of the main path is a decision of this project.
-2. **Not sure which architecture?** Open **Which one fits?**. The reasons come from the scenario, use case, and alternatives sections of the articles.
-3. **Article vs. today.** An exclamation mark shows where an article is outdated, contradicts itself, or could not be confirmed in the current Microsoft documentation (checked on December 31, 2026).
+2. **Not sure which architecture?** Open **Which one fits?**. The reasons come from the scenario, use case, and alternatives sections of the articles. Some pointers to another architecture are suggestions of this project.
+3. **Article vs. today.** An exclamation mark shows where an article is outdated, contradicts itself, is easy to misread, or could not be confirmed in the current Microsoft documentation (checked on December 31, 2026).
 
 On a phone, the map becomes one column without arrows. A selected path shows only its own components with their step numbers.
 
 ## What the map shows
 
-- **Only components from the articles.** A component is on the map when at least one of the four articles names it. Components the selected article does not name are dimmed. Four operations topics (infrastructure as code, Git and deployment pipelines, workspace monitoring, capacity metrics) show as recommended with a dashed border instead.
-- **Only connections from the articles.** Every arrow is listed one by one in the YAML. A double-headed arrow means that a tool reads from the store and writes back.
+- **Only components from the articles.** A component is on the map when at least one of the four articles names it. Components the selected article does not name are dimmed. Four operations topics (infrastructure as code, Git and deployment pipelines, workspace monitoring, capacity metrics) show as recommended by this project, with a dashed border, instead.
+- **Only connections from the articles.** Every arrow is listed one by one in the YAML. Where an article names two components but not the connection, the arrow is an assumption and marked as one in the verification document. A double-headed arrow means that a tool reads from the store and writes back.
 - **Alternatives** from an article are in scope, have a dotted border, and their details say "Alternative" or "Optional".
 - **Teams & personas, the quality lens, and the component explanations** are additions of this project. They are not part of the articles.
 
