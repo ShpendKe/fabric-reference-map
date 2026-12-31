@@ -1,0 +1,6 @@
+[
+  {"id": "greenfield-lakehouse", "label": "Greenfield lakehouse", "tone": "green"},
+  {"id": "analytics-end-to-end", "label": "Analytics end-to-end", "tone": "blue"},
+  {"id": "data-warehouse", "label": "Data warehousing & analytics", "tone": "violet"},
+  {"id": "enterprise-bi", "label": "Enterprise BI", "tone": "amber"}
+]

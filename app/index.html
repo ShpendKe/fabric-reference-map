@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fabric Reference Architecture Map</title>
+  <meta name="description" content="Interactive map of the four Microsoft Fabric reference architectures from the Azure Architecture Center.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+</head>
+<body>
+  <div class="sticky">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <h1>Fabric Reference Architecture Map</h1>
+        <p class="sub">Community project · based on the Azure Architecture Center</p>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="View">
+        <button data-view="simple">Simplified</button>
+        <button data-view="detailed">Detailed</button>
+      </div>
+      <div class="seg" role="group" aria-label="Zoom">
+        <button data-zoom="-1" aria-label="Zoom out">−</button>
+        <button data-zoom="0" aria-label="Fit to width">Fit</button>
+        <button data-zoom="1" aria-label="Zoom in">+</button>
+      </div>
+      <button id="glossary" class="text-btn" aria-label="Open glossary">Glossary</button>
+      <button id="theme" class="icon-btn" aria-label="Toggle theme" title="Toggle theme">◐</button>
+    </div>
+  </header>
+
+  <nav class="refs" id="refs" aria-label="Reference architectures"></nav>
+  <div class="qbar" id="qbar" role="group" aria-label="Quality lens"></div>
+  <div class="pathbar" id="pathbar" aria-live="polite"></div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="sizer" id="sizer">
+      <div class="canvas" id="canvas"></div>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <div class="legend" id="legend"></div>
+    <p>Unofficial community project, not affiliated with Microsoft. Features marked Preview can change.
+      Product names are trademarks of their owners. <a href="https://github.com/ShpendKe/fabric-reference-map">Source on GitHub</a></p>
+  </footer>
+
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <button class="icon-btn close" id="close" aria-label="Close details">✕</button>
+    <div id="drawer-body"></div>
+  </aside>
+
+  <script src="app.js"></script>
+</body>
+</html>

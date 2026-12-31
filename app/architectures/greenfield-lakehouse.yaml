@@ -1,0 +1,94 @@
+id: greenfield-lakehouse
+name: Greenfield lakehouse
+kind: reference
+description: A clean-start data platform on a Fabric lakehouse, with a batch (cold) path through bronze, silver, and gold and a real-time (hot) path for events.
+source:
+  title: Greenfield lakehouse on Microsoft Fabric
+  url: https://learn.microsoft.com/azure/architecture/example-scenario/data/greenfield-lakehouse-fabric
+panel_title: Data flows
+use_case_label: Paths from the article
+
+# Components the article uses. Everything else is dimmed.
+scope: [pipeline, dataflow, eventstream, rthub, lakehouse, notebook, datascience, warehouse, sqlendpoint, semanticmodel, directlake, eventhouse, kql, activator, rtdashboard, copilot, purview, c-pbi, c-excel, c-automate, c-apps, c-teams, z-entra, z-pl, z-cap, z-dbx, z-aml, eventhubs, kafka]
+
+sources:
+  - group: Structured
+    items:
+      - {id: g-rdb, name: Relational databases, sub: Strongly typed tables, icon: db, mode: [batch], interval: Scheduled or event-triggered, ingest: [pipeline, dataflow], summary: "Operational databases loaded on a schedule or by event triggers."}
+  - group: Semi-structured
+    items:
+      - {id: g-semi, name: Files and logs, sub: "CSV, JSON, XML, logs", icon: file, mode: [batch], interval: Scheduled or event-triggered, ingest: [pipeline, dataflow], summary: "Exports and log files that land in the bronze lakehouse."}
+  - group: Unstructured
+    items:
+      - {id: g-unstr, name: Documents and images, sub: "PDF, DOCX, JPEG", icon: doc, mode: [batch], interval: Scheduled, ingest: [pipeline, dataflow], summary: "Raw files kept in their original format in bronze."}
+  - group: Streaming
+    items:
+      - {id: g-iot, name: IoT devices and sensors, sub: Events and telemetry, icon: device, mode: [stream], interval: Continuous, ingest: [eventstream], summary: "Events that need dashboards and anomaly detection within seconds."}
+
+agents: []
+
+use_cases:
+  - id: g-cold
+    name: "Cold path: batch analytics"
+    area: Step 1, 2, 5
+    summary: Data Factory lands data in bronze. Notebooks and dataflows refine it to silver and gold. Power BI reads it with Direct Lake, and SQL tools use the SQL analytics endpoint.
+    stages: [[g-rdb, g-semi, g-unstr], [pipeline], [lakehouse], [notebook, dataflow], [sqlendpoint, semanticmodel], [directlake], [c-pbi, c-excel]]
+    medallion: [bronze, silver, gold]
+    links: [g-rdb > pipeline, g-semi > pipeline, g-unstr > pipeline, pipeline > lakehouse, lakehouse <> notebook, lakehouse <> dataflow, lakehouse > sqlendpoint, lakehouse > semanticmodel, semanticmodel > directlake, directlake > c-pbi, sqlendpoint > c-pbi, sqlendpoint > c-excel]
+  - id: g-hot
+    name: "Hot path: real-time analytics"
+    area: Step 3, 4, 5
+    summary: An eventstream sends events to an eventhouse and optionally to bronze. KQL and dashboards read the eventhouse. Activator responds to conditions in the stream.
+    stages: [[g-iot], [eventstream], [eventhouse, lakehouse], [kql, rtdashboard, activator], [c-teams, c-automate]]
+    medallion: ["bronze?"]
+    links: [g-iot > eventstream, eventstream > eventhouse, eventstream > lakehouse, eventhouse > kql, eventhouse > rtdashboard, eventstream > activator, activator > c-teams, activator > c-automate]
+  - id: g-ml
+    name: Data science on the lakehouse
+    area: Step 5
+    summary: Data scientists explore lakehouse data in notebooks, then create experiments and train, track, and deploy models.
+    stages: [[lakehouse], [notebook], [datascience]]
+    links: [lakehouse > notebook, notebook > datascience]
+  - id: g-apps
+    name: Custom APIs and apps
+    area: Step 5
+    summary: Apps read OneLake through the Azure Data Lake Storage APIs and SDKs, or consume events that the eventstream pushes to a custom endpoint.
+    stages: [[lakehouse, eventstream], [c-apps]]
+    links: [lakehouse > c-apps, eventstream > c-apps]
+
+notes:
+  pipeline: "Ingests from source systems on a schedule or by event triggers, often as a metadata-driven framework."
+  dataflow: "Low-code option to transform data between bronze, silver, and gold."
+  lakehouse: "Three lakehouses: bronze (raw), silver (validated and deduplicated), and gold (business-ready)."
+  notebook: "Code-first option for refining data and for data science. Starter pools start in seconds."
+  eventstream: "No-code ingestion of real-time events, with optional transformation before landing."
+  eventhouse: "Stores and indexes time-based events for fast KQL queries."
+  activator: "Responds to conditions in incoming streams with email, Teams, Power Automate, or a Fabric item."
+  rtdashboard: "Shows trends and anomalies in fast-arriving data."
+  warehouse: "Serves curated gold data for interactive analysis and reports."
+  sqlendpoint: "Read-only T-SQL access for analysts and tools such as Excel or SSMS."
+  directlake: "In-memory performance on gold tables without importing data."
+  purview: "Foundational governance across the platform."
+  z-dbx: "Alternative: can replace or complement Fabric data engineering."
+  z-aml: "Alternative: can replace or complement Fabric Data Science with online inference, drift monitoring, and custom generative AI apps."
+
+# Considerations from the article, by Well-Architected pillar
+  rthub: The single place to find and share streams across the organization.
+  eventhubs: "Optional: a way to consume the eventstream output outside Fabric. The article's cost example includes one Standard throughput unit."
+  kafka: 'Optional: the article names Apache Kafka clusters as an example of an external eventstream source.'
+  datascience: Supports experimentation, model tracking, and deployment in the lakehouse environment.
+waf:
+  rel:
+    - "Fabric replicates resources across availability zones without configuration and can self-heal in supported regions."
+  sec:
+    - "Single sign-on with Microsoft Entra ID and workspace-based access control."
+    - "Network controls: Conditional Access, private links, trusted workspace access, and managed private endpoints."
+    - "Use the audit logs to track user activity."
+  cost:
+    - "A one-year capacity reservation reduces cost. Rightsize first with a trial or pay-as-you-go proof of concept."
+    - "Track peak and off-peak hours and run noncritical jobs off-peak. Stagger long-running jobs."
+    - "Use bursting and smoothing instead of a larger SKU, and alert capacity admins on high usage."
+  ops:
+    - "Monitor capacity consumption with the Capacity Metrics app."
+  perf:
+    - "Bursting and smoothing run CPU-intensive work faster without a higher SKU. Throttling starts when demand stays above the SKU limit."
+    - "The Capacity Metrics app separates interactive from background operations for targeted tuning."

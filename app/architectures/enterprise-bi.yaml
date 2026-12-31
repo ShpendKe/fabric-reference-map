@@ -1,0 +1,119 @@
+id: enterprise-bi
+name: Enterprise BI
+kind: reference
+description: Move an on-premises SQL Server data warehouse to Fabric with incremental loads, then serve it to business users through Power BI.
+source:
+  title: Use Microsoft Fabric to design an enterprise BI solution
+  url: https://learn.microsoft.com/azure/architecture/example-scenario/analytics/enterprise-bi-microsoft-fabric
+panel_title: Agents & data flows
+use_case_label: Paths from the article
+
+scope: [pipeline, mirroring, copyjob, eventstream, gateway, eventhubs, iothub, dataagent, shortcut, olsecurity, purview, warehouse, lakehouse, eventhouse, notebook, dataflow, mlv, kql, semanticmodel, directlake, c-pbi, z-entra, z-git, z-mon, z-cap, z-foundry, z-aml, sqlendpoint, c-apps]
+
+sources:
+  - group: Data warehouse
+    items:
+      - {id: b-sqldw, name: SQL Server data warehouse, sub: AdventureWorks sample, icon: db, mode: [batch, cdc], interval: Incremental, ingest: [pipeline, mirroring, copyjob, eventstream], summary: "A large on-premises data warehouse. The article simulates it with an Azure SQL database and the AdventureWorks sample."}
+  - group: Streaming
+    items:
+      - {id: b-streams, name: Data streams, sub: Devices and apps, icon: device, mode: [stream], interval: Continuous, ingest: [eventstream], via: [eventhubs, iothub], summary: "Events for real-time dashboards and alerting."}
+
+consumers_extra:
+  group: Outputs in this article
+  items:
+    - id: b-users
+      name: Business users
+      icon: users
+      wl: pbi
+      summary: Work with dashboards and reports in Power BI and use Fabric data agents.
+    - id: b-shared
+      name: Shared datasets
+      icon: share
+      wl: ol
+      summary: Warehouse and lakehouse tables made available through OneLake shortcuts.
+agents:
+  - id: b-agent
+    name: Data agents for business users
+    type: Data agent
+    summary: The Serve phase includes Fabric data agents next to Power BI. They answer business users on the stored data.
+    stages: [[warehouse, lakehouse], [dataagent], [b-users]]
+    links: [warehouse > dataagent, lakehouse > dataagent, dataagent > b-users]
+
+use_cases:
+  - id: b-incr
+    name: Incremental load with watermarks
+    area: Data pipeline
+    summary: Lookups read the old and new watermark, a copy activity moves changed rows to the warehouse, and a stored procedure saves the new watermark. Power BI uses DirectQuery.
+    stages: [[b-sqldw], [pipeline], [warehouse], [semanticmodel], [c-pbi], [b-users]]
+    links: [b-sqldw > pipeline, pipeline > warehouse, warehouse > semanticmodel, semanticmodel > c-pbi, c-pbi > b-users]
+  - id: b-repl
+    name: Replicate SQL Server
+    area: Ingestion
+    summary: Mirroring replicates SQL Server continuously into OneLake. Copy jobs handle batch and incremental copies without pipelines.
+    stages: [[b-sqldw], [mirroring, copyjob], [warehouse, lakehouse], [semanticmodel], [c-pbi]]
+    links: [b-sqldw > mirroring, b-sqldw > copyjob, copyjob > warehouse, copyjob > lakehouse, warehouse > semanticmodel, lakehouse > semanticmodel, semanticmodel > c-pbi]
+  - id: b-rt
+    name: Real-time CDC
+    area: Ingestion
+    summary: Eventstream reads SQL Server change data capture for real-time dashboards and alerts.
+    stages: [[b-sqldw, b-streams], [eventstream], [eventhouse], [kql]]
+    links: [b-sqldw > eventstream, b-streams > eventhubs, b-streams > iothub, eventhubs > eventstream, iothub > eventstream, eventstream > eventhouse, eventhouse > kql]
+  - id: b-xform
+    name: Transform for BI
+    area: Transform
+    summary: Dataflows for low-code transformations into the warehouse, notebooks for large datasets in production, and materialized lake views to precompute results for DirectQuery.
+    stages: [[warehouse, lakehouse], [dataflow, notebook, mlv], [semanticmodel], [c-pbi]]
+    links: [warehouse <> dataflow, lakehouse <> notebook, lakehouse <> mlv, warehouse > semanticmodel, lakehouse > semanticmodel, semanticmodel > c-pbi]
+  - id: b-share
+    name: Share datasets
+    area: Serve
+    summary: OneLake shortcuts in the Serve phase make data available as shared datasets.
+    stages: [[warehouse, lakehouse], [shortcut], [b-shared]]
+    links: [warehouse > shortcut, lakehouse > shortcut, shortcut > b-shared]
+  - id: b-enrich
+    name: Enrich with ML models
+    area: Enrich
+    summary: After processing, some data goes to models in Microsoft Foundry and Azure Machine Learning.
+    stages: [[lakehouse], [notebook], [z-foundry, z-aml]]
+    links: [lakehouse > notebook, notebook > z-foundry, notebook > z-aml]
+
+notes:
+  pipeline: "Metadata-driven framework that loads only changed rows per table using a watermark."
+  warehouse: "Final store for the dimensional model behind the enterprise semantic model."
+  semanticmodel: "Combines an enterprise model with BI semantic models. The article's sample uses DirectQuery. Import, composite, and Direct Lake are options."
+  directlake: "Recommended for larger datasets to reduce load on the capacity."
+  mlv: "Precompute and store results so DirectQuery reports run faster."
+  olsecurity: "Permissions inherit from workspace to item to folder."
+  purview: "Sensitivity labels follow the data from source to business user."
+  shortcut: "Serve phase: makes data available as shared datasets."
+  z-foundry: "Enrich phase: some data goes to Foundry models."
+  z-aml: "Enrich phase: some data goes to Azure Machine Learning models."
+
+# Considerations from the article, by Well-Architected pillar
+  sqlendpoint: Runs ad-hoc queries and lets semantic models import or query the data directly.
+  gateway: Fabric manages source connections under Manage connections and gateways. The article's sample source runs in Azure.
+  c-apps: The article's diagram lists applications as an output, without naming an interface.
+  eventhubs: 'Ingest phase: receives data streams.'
+  iothub: 'Ingest phase: receives data streams from devices.'
+waf:
+  rel:
+    - Availability zones provide regional resilience.
+    - "Turn on the disaster recovery switch on the capacity settings page. It replicates OneLake data across regions where the Azure region pair supports Fabric."
+  sec:
+    - "Microsoft Entra ID authenticates users. Power BI reaches the warehouse through DirectQuery with single sign-on."
+    - "OneLake security permissions inherit from workspace to item to folder."
+    - "Sensitivity labels follow the data from source to business user."
+    - "Fabric has no built-in threat detection. Combine Purview Compliance Manager alerts with audit logs."
+    - Use the network security options of Fabric to protect inbound access.
+  cost:
+    - "Mirroring compute is free, and mirrored storage is free up to the capacity size."
+    - "OneLake storage is billed per GB and does not consume capacity units. Delete unused data, including soft-deleted data."
+    - "Use Direct Lake for larger datasets and incremental refresh for Import models to reduce capacity load."
+  ops:
+    - "Automate deployments across environments with Azure DevOps or GitHub Actions, with a separate template per workload."
+    - "Stage deployments, validate each stage, and keep a rollback strategy."
+    - "Watch the capacity with the Capacity Metrics app and workspaces with workspace monitoring."
+  perf:
+    - "Evaluate the load on the capacity and install the Capacity Metrics app before sizing."
+    - "Use Z-Order, V-Order, and materialized lake views to speed up DirectQuery."
+    - "Import gives the lowest latency when the model fits in memory and refresh delays are acceptable."

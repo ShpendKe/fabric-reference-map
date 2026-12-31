@@ -1,0 +1,90 @@
+# Verification against the articles
+
+Checked on 2026-12-31 against the text and the diagram descriptions (alt text) of the four Azure Architecture Center articles. The diagram images themselves could not be opened during this check, so a label that appears only in an image may be missing.
+
+## Greenfield lakehouse
+
+| Article section | Components |
+|---|---|
+| Step 1, data ingestion via Data Factory | Pipelines, Dataflow Gen2 |
+| Step 2, data transformation | Notebooks & Spark, Dataflow Gen2, Lakehouse (bronze, silver, gold) |
+| Hot path introduction, step 3 | Real-Time hub, Eventstream, Lakehouse as optional destination, Kafka as example source |
+| Step 4, real-time analytics | Eventhouse, KQL queryset, Real-Time Dashboard, Activator with Teams, email, and Power Automate |
+| Step 5, data serving | SQL analytics endpoint, Excel, notebooks, semantic model, Direct Lake, Power BI, custom APIs, Power Automate, Event Hubs as a way to consume a stream |
+| Components | Data Science, Data Warehouse, Copilot |
+| Alternatives | Azure Databricks, Azure Machine Learning |
+| Considerations | Microsoft Entra ID, private links, Capacity Metrics app |
+| Diagram description | Microsoft Purview, dotted arrow from eventstream to bronze |
+
+| Path | Evidence |
+|---|---|
+| Cold path | Steps 1, 2, and 5. Diagram: notebooks and dataflows connect bronze to silver and silver to gold |
+| Hot path | Steps 3, 4, and 5. Activator responds to data in the eventstream, dashboards read the eventhouse |
+| Data science | Step 5, Spark notebooks |
+| Custom APIs and apps | Step 5, custom APIs |
+
+## Analytics end-to-end
+
+| Article section | Components |
+|---|---|
+| Lakehouse, Warehouse, Eventhouse, SQL database | The four stores and the medallion layers |
+| Azure databases, external data sources, and relational databases | Mirroring, pipelines, copy job, Dataflow Gen2, SQL analytics endpoint, notebooks, Data Science, semantic model, Direct Lake, Power BI, Activator, external data sharing, GraphQL, model endpoints, data agent, Copilot |
+| Cloud-based data platform for Dataverse | Link to Fabric, shortcuts, lakehouse, SQL endpoint, notebooks |
+| Semistructured and unstructured data sources | Files, shortcuts to ADLS, Amazon S3, and Google Cloud Storage |
+| Streaming | Eventstream, Event Hubs, eventhouse, KQL queryset, Real-Time Dashboard, Activator |
+| Components | Purview, Foundry, Azure Machine Learning, Cost Management, Key Vault (including gateway credentials), Azure Policy, Entra ID, Azure DevOps and GitHub, workspace monitoring |
+| Potential use cases | Copilot Studio and Foundry as consumers of data agents |
+| Recommendations | Purview Unified Catalog and Data Map, OneLake catalog, Azure Monitor |
+| Considerations | Infrastructure as code, deployment pipelines, Capacity Metrics app |
+| Diagram description | On-premises sources, Azure Databricks and Snowflake as databases |
+
+| Path | Evidence |
+|---|---|
+| Databases to reports | Relational section, ingest to serve. Copy jobs stage data in a lakehouse or warehouse, mirroring brings its own SQL endpoint |
+| Dataverse without ETL | Dataverse section |
+| Files to medallion | Semistructured section |
+| Streaming analytics | Streaming section. Dashboard tiles run on KQL, Activator is added to a tile |
+| Train and serve models | Process and serve in the relational and semistructured sections. Predictions reach Power BI through a semantic model |
+| Share and build apps | External data sharing and GraphQL in the serve sections |
+| Ask your data | Data agent in the serve sections and the potential use cases |
+
+## Data warehousing and analytics
+
+| Article section | Components |
+|---|---|
+| Data flow, step 1 | Copy job, pipelines, Dataflow Gen2, COPY INTO and OPENROWSET, mirroring, shortcuts, on-premises data gateway |
+| Data flow, steps 2 to 4 | Warehouse with stored procedures, SQL analytics endpoint, semantic model, Direct Lake, Power BI |
+| Data flow, step 5 | Purview, OneLake catalog |
+| Components | Open mirroring, lakehouse for shortcuts, Copilot, Entra ID, Azure Policy |
+| Data sources | Azure SQL Database, ADLS and Blob Storage, Dynamics 365 |
+| Alternatives | Lakehouse with notebooks, Azure Data Factory, Azure Databricks, Real-Time Intelligence (eventstream, eventhouse) |
+| Diagram description | Key Vault, domains, lineage, endorsement, Azure DevOps and GitHub |
+| Considerations | Capacity Metrics app |
+
+| Path | Evidence |
+|---|---|
+| Load and transform in SQL | Data flow, steps 1 to 4 |
+| Join mirrored data | Components: mirroring and SQL analytics endpoint (cross-database queries) |
+| Query data in place | Components: OneLake shortcuts |
+| Govern and discover | Data flow, step 5, and the diagram description: Purview extends the OneLake catalog |
+
+## Enterprise BI
+
+| Article section | Components |
+|---|---|
+| Diagram description | Event Hubs, IoT Hub, pipelines, eventstreams, mirroring, copy jobs, lakehouse, warehouse, eventhouse, KQL querysets, notebooks, Dataflow Gen2, Foundry, Azure Machine Learning, Power BI, data agents, shortcuts, and the outputs business users, applications, and shared datasets |
+| Data pipeline | Watermark pattern, copy into the warehouse, connections and gateways |
+| Power BI with Fabric capacities | Semantic model, Import, DirectQuery, composite, Direct Lake, materialized lake views |
+| Cost Optimization | SQL endpoint for ad-hoc queries |
+| Security | Entra ID, OneLake security, Purview |
+| Operational Excellence | Azure DevOps and GitHub Actions, workspace monitoring, Capacity Metrics app |
+
+| Path | Evidence |
+|---|---|
+| Incremental load with watermarks | Metadata-driven ingestion framework. This sample uses DirectQuery |
+| Replicate SQL Server | Ingestion and data storage. The article names mirrored databases in OneLake, but no arrow from there to a warehouse |
+| Real-time CDC | Ingestion and data storage, eventstreams. Event Hubs and IoT Hub from the diagram description |
+| Transform for BI | Transform the data. Dataflows write to the warehouse. The lakehouse as notebook target is an assumption, the article names no target |
+| Share datasets | Serve phase in the diagram description |
+| Enrich with ML models | Enrich phase in the diagram description |
+| Data agents for business users | Serve phase in the diagram description |
