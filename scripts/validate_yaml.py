@@ -425,6 +425,42 @@ if demo:
                 if len(row) != n:
                     err(sw, f"row {r + 1} has {len(row)} values, expected {n}")
 
+# ---------- visuals.yaml ----------
+visuals = load(APP / "visuals.yaml") or {}
+scenes = visuals.get("scenes") or {}
+for k, v in details.items():
+    if isinstance(v, dict) and v.get("how") and k not in scenes:
+        err("visuals.yaml.scenes", f"'{k}' has steps in details.yaml but no drawing")
+for k, v in scenes.items():
+    sw = f"visuals.yaml.scenes.{k}"
+    how = (details.get(k) or {}).get("how") or []
+    require(sw, v, ["nodes", "steps"])
+    nodes, steps = v.get("nodes") or {}, v.get("steps") or []
+    if len(steps) != len(how):
+        err(sw, f"{len(steps)} steps, but details.yaml has {len(how)}")
+    for n, spec in nodes.items():
+        if not isinstance(spec, list) or len(spec) != 4:
+            err(sw, f"node '{n}' needs [icon, label, column, row]")
+        elif spec[0] not in ICONS:
+            err(sw, f"node '{n}' has unknown icon '{spec[0]}'")
+        elif spec[2] not in (0, 1, 2):
+            err(sw, f"node '{n}' needs column 0, 1, or 2")
+    spots = [tuple(s[2:]) for s in nodes.values()]
+    if len(set(spots)) != len(spots):
+        err(sw, "two nodes share the same place")
+    used = {n for step in steps for s in step for n in s.split(">")}
+    for n in used - set(nodes):
+        err(sw, f"unknown node '{n}' in steps")
+    for n in set(nodes) - used:
+        err(sw, f"node '{n}' is never used in a step")
+for d in as_list("visuals.yaml", visuals.get("demos"), "demos"):
+    require("visuals.yaml.demos", d, ["id", "icon", "title", "text"])
+    if d.get("icon") not in ICONS:
+        err(f"visuals.yaml.demos.{d.get('id')}", f"unknown icon '{d.get('icon')}'")
+    for x in d.get("items") or []:
+        if x not in known:
+            err(f"visuals.yaml.demos.{d.get('id')}", f"unknown id '{x}'")
+
 # ---------- result ----------
 if errors:
     print(f"YAML validation failed with {len(errors)} problem(s):\n")

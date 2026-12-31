@@ -65,7 +65,7 @@ const ICONS = {
 const icon = (name, cls = "") =>
   `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ICONS.app}</svg>`;
 
-const state = { manifest: [], plat: null, explain: {}, details: {}, waf: {}, chooser: {}, qs: [], arch: null, ref: null, view: "detailed", sel: null, zoom: 0, index: new Map(), back: false, glossaryQ: "" };
+const state = { manifest: [], plat: null, explain: {}, details: {}, waf: {}, chooser: {}, qs: [], arch: null, ref: null, view: "detailed", sel: null, zoom: 0, index: new Map(), back: false, glossaryQ: "", visuals: { scenes: {}, demos: [] }, tour: null };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -320,7 +320,7 @@ function renderPathbar(u) {
   }
   const labels = u.id === main ? state.arch.main.steps || [] : [];
   const steps = u.stages.map((s, i) => `<span class="step"><span class="stepno">${i + 1}</span>${labels[i] ? `<b>${esc(labels[i])}</b>` : ""}${s.map((id) => `<button class="pill" data-open="${esc(id)}">${esc(get(id)?.item.name || id)}</button>`).join("")}${s.some((id) => ONELAKE.includes(id)) ? '<span class="ol-tag">in OneLake</span>' : ""}${s.includes("lakehouse") && u.medallion ? `<span class="ol-tag">${esc(medLabel(u.medallion))}</span>` : ""}</span>`);
-  bar.innerHTML = `<span class="uc-name">${u.id === main ? "Main path · " : ""}${esc(u.name)}:</span><span class="flow-steps">${steps.join('<span class="arrow">→</span>')}</span><button class="clear" data-uc="">Show all</button>${u.summary ? `<span class="brk"></span><span class="uc-sum">${esc(u.summary)}</span>` : ""}${meta}`;
+  bar.innerHTML = `<span class="uc-name">${u.id === main ? "Main path · " : ""}${esc(u.name)}:</span><span class="flow-steps">${steps.join('<span class="arrow">→</span>')}</span><button class="walk" data-tour="0">▶ Walk me through</button><button class="clear" data-uc="">Show all</button>${u.summary ? `<span class="brk"></span><span class="uc-sum">${esc(u.summary)}</span>` : ""}${meta}`;
 }
 
 /* ---------- Wires ---------- */
@@ -461,6 +461,9 @@ function openDrawer(html, color) {
   $("#close").focus({ preventScroll: true });
 }
 function closeDrawer() {
+  stopPlay();
+  state.tour = null;
+  markTour([]);
   $("#drawer").classList.remove("open");
   $("#drawer").setAttribute("aria-hidden", "true");
   setDocked(false);
@@ -478,7 +481,8 @@ function showItem(id) {
   const e = get(id);
   if (!e) return;
   state.openId = id;
-  const back = state.back ? '<button class="back" data-glossary>← Glossary</button>' : "";
+  const back = state.back ? '<button class="back" data-glossary>← Glossary</button>'
+    : state.tour !== null ? `<button class="back" data-tour="${state.tour}">← Back to the walkthrough</button>` : "";
   const it = e.item;
   const ucs = usedIn(id);
   const ucHtml = ucs.length ? `<h4>Paths in ${esc(state.arch.name)}</h4><div class="links">${ucs.map((u) => `<button data-uc="${esc(u.id)}">${esc(u.name)}</button>`).join("")}</div>` : "";
@@ -508,7 +512,7 @@ function showItem(id) {
   const teamHtml = teams.length ? `<h4>Used by</h4><div class="links">${teams.map((t) => `<button data-team="${esc(t.id)}">${esc(t.name)}</button>`).join("")}</div>` : "";
   openDrawer(`${back}<span class="kicker">${esc(wl || e.group)}</span><h3>${esc(it.name)}${pv}</h3>
     ${x.plain ? `<p class="plain">${esc(x.plain)}</p>` : it.summary ? `<p class="plain">${esc(it.summary)}</p>` : ""}
-    ${scopeNote(id)}${updatesFor(id).map(updateHtml).join("")}${flow}${deep}${qualityHtml(id)}${tabHtml ? `<h4>Examples & context</h4>${tabHtml}` : ""}${teamHtml}${ucHtml}${learn}`, it.wl ? wlColor(it.wl) : "var(--p-teams)");
+    ${scopeNote(id)}${updatesFor(id).map(updateHtml).join("")}${flow}${deep.how}${demosFor(id)}${id === "lakehouse" ? '<div class="links"><button data-medal="0">See Bronze, Silver, and Gold with an example</button></div>' : ""}${deep.rest}${qualityHtml(id)}${tabHtml ? `<h4>Examples & context</h4>${tabHtml}` : ""}${teamHtml}${ucHtml}${learn}`, it.wl ? wlColor(it.wl) : "var(--p-teams)");
 }
 // Selected pillars, always in framework order
 const pillars = () => (state.waf.pillars || []).filter((p) => state.qs.includes(p.id));
@@ -553,6 +557,7 @@ const updateHtml = (x) => `<section class="upd-box"><span class="upd-st">${esc(x
 function showUpdates() {
   state.back = false;
   state.openId = null;
+  endTour();
   const a = state.arch;
   openDrawer(`<span class="kicker">${esc(a.name)}</span><h3>Article vs. today</h3>
     <p class="plain">Where the article is outdated, contradicts itself, is easy to misread, or could not be confirmed in the current documentation.</p>
@@ -562,6 +567,7 @@ function showUpdates() {
 function showChooser() {
   state.back = false;
   state.openId = null;
+  endTour();
   const c = state.chooser;
   const label = (id) => state.manifest.find((m) => m.id === id);
   openDrawer(`<span class="kicker">Reference architectures</span><h3>Which one fits?</h3><p class="plain">${esc(c.intro)}</p>
@@ -581,7 +587,7 @@ function scopeNote(id) {
 // Deeper sections from details.yaml: fact sheet, how it works, when to use, tips and pitfalls.
 function detailHtml(id, it, wl) {
   const d = state.details?.[id];
-  if (!d) return "";
+  if (!d) return { how: "", rest: "" };
   const facts = Object.entries(d.facts || {});
   const rows = [];
   if (wl) rows.push(["Workload", wl]);
@@ -589,10 +595,11 @@ function detailHtml(id, it, wl) {
   rows.push(...facts.map(([k, v]) => [k.replace(/_/g, " "), v]));
   const factHtml = rows.length ? `<section class="dx facts"><h4>Fact sheet</h4><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></section>` : "";
   const how = d.how || [];
-  const howHtml = how.length ? `<section class="dx"><h4>How it works</h4><div class="stepper" data-at="0">
+  const howHtml = how.length ? `<section class="dx"><h4>How it works</h4><div class="stepper" data-at="0" data-scene="${esc(id)}">
+    <div class="sc-wrap">${sceneFor(id, 0)}</div>
     <ol class="steps">${how.map((_, i) => `<li><button data-step="${i}" aria-label="Step ${i + 1}" aria-current="${i === 0}">${i + 1}</button></li>`).join("")}</ol>
     <div class="step-body">${how.map((h, i) => `<p data-sp="${i}" ${i ? "hidden" : ""}>${esc(h)}</p>`).join("")}</div>
-    <div class="step-nav"><button data-step="prev" disabled>← Back</button><span class="step-n">1 / ${how.length}</span><button data-step="next">Next →</button></div>
+    <div class="step-nav"><button data-step="prev" disabled>← Back</button><button data-play>▶ Play</button><span class="step-n">1 / ${how.length}</span><button data-step="next">Next →</button></div>
   </div></section>` : "";
   const alt = (a) => (a && get(a) ? ` <button class="alt" data-open="${esc(a)}">Use ${esc(get(a).item.name)}</button>` : "");
   const useHtml = d.use || d.avoid ? `<section class="dx"><h4>When to use it</h4><div class="fit">
@@ -603,17 +610,36 @@ function detailHtml(id, it, wl) {
     ${(d.tips || []).map((t) => `<li class="tip"><span class="tag">Tip</span>${esc(t)}</li>`).join("")}
     ${(d.traps || []).map((t) => `<li class="trap"><span class="tag">Watch out</span>${esc(t)}</li>`).join("")}
   </ul></section>` : "";
-  return factHtml + howHtml + useHtml + tipHtml;
+  return { how: howHtml, rest: factHtml + useHtml + tipHtml };
 }
 function goStep(st, to) {
   const n = st.querySelectorAll("[data-sp]").length;
   const at = Math.max(0, Math.min(n - 1, to));
   st.dataset.at = at;
+  st.querySelector(".sc-wrap").innerHTML = sceneFor(st.dataset.scene, at);
   st.querySelectorAll(".steps [data-step]").forEach((b, i) => { b.setAttribute("aria-current", i === at); b.classList.toggle("done", i < at); });
   st.querySelectorAll("[data-sp]").forEach((p, i) => (p.hidden = i !== at));
   st.querySelector('[data-step="prev"]').disabled = at === 0;
   st.querySelector('[data-step="next"]').disabled = at === n - 1;
   st.querySelector(".step-n").textContent = `${at + 1} / ${n}`;
+}
+// Runs through the steps by itself. Any other click in the stepper, or closing the panel, stops it.
+let playing = null;
+function stopPlay() {
+  if (!playing) return;
+  clearInterval(playing.timer);
+  playing.btn.textContent = "▶ Play";
+  playing = null;
+}
+function playSteps(st, btn) {
+  const n = st.querySelectorAll("[data-sp]").length;
+  if (Number(st.dataset.at) === n - 1) goStep(st, 0);
+  btn.textContent = "❚❚ Pause";
+  playing = { btn, timer: setInterval(() => {
+    if (!st.isConnected) return stopPlay();
+    goStep(st, Number(st.dataset.at) + 1);
+    if (Number(st.dataset.at) === n - 1) stopPlay();
+  }, 3200) };
 }
 const teamsUsing = (id) => state.plat.teams.flatMap((g) => g.items).filter((t) => (t.uses || []).includes(id));
 /* ---------- Medallion demo ---------- */
@@ -670,6 +696,7 @@ function flash(id) {
 }
 /* ---------- Events ---------- */
 function select(id) {
+  if (state.tour !== null) closeDrawer();
   state.sel = id || null;
   applyFocus();
   drawWires();
@@ -689,6 +716,11 @@ document.addEventListener("click", (e) => {
   if ("quality" in b.dataset) { showQuality(); return; }
   if ("updates" in b.dataset) { showUpdates(); return; }
   if ("chooser" in b.dataset) { showChooser(); return; }
+  if ("demos" in b.dataset) { showDemos(); return; }
+  if (b.dataset.demoOpen) { showDemo(b.dataset.demoOpen); return; }
+  if (b.dataset.act) { runDemo(b, b.dataset.val); return; }
+  if (b.dataset.tour !== undefined) { showTour(Number(b.dataset.tour)); return; }
+  if ("play" in b.dataset) { const run = !playing; stopPlay(); if (run) playSteps(b.closest(".stepper"), b); return; }
   if ("qp" in b.dataset) {
     const id = b.dataset.qp;
     state.qs = id === "*" ? (state.waf.pillars || []).map((p) => p.id) : !id ? [] : state.qs.includes(id) ? state.qs.filter((x) => x !== id) : state.qs.concat(id);
@@ -723,6 +755,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (b.dataset.step !== undefined) {
+    stopPlay();
     const st = b.closest(".stepper");
     const at = Number(st.dataset.at);
     goStep(st, b.dataset.step === "prev" ? at - 1 : b.dataset.step === "next" ? at + 1 : Number(b.dataset.step));
@@ -771,7 +804,7 @@ window.addEventListener("resize", () => requestAnimationFrame(fit));
 function renderRefs() {
   $("#refs").innerHTML = state.manifest.map((m) =>
     `<button class="ref-tab" data-ref="${esc(m.id)}" data-tone="${esc(m.tone)}" aria-pressed="${m.id === state.ref}"><i></i>${esc(m.label)}</button>`).join("")
-    + `<button class="ch-open" data-chooser>Which one fits?</button>`;
+    + `<button class="ch-open" data-chooser>Which one fits?</button><button class="ch-open alt" data-demos>Try it yourself</button>`;
 }
 
 async function loadRef() {
@@ -787,13 +820,14 @@ async function loadRef() {
 
 async function init() {
   try {
-    const [manifest, plat, explain, details, waf, chooser] = await Promise.all([
+    const [manifest, plat, explain, details, waf, chooser, visuals] = await Promise.all([
       fetch("architectures/manifest.json", { cache: "no-store" }).then((r) => r.json()),
       loadYaml("platform.yaml"),
       loadYaml("explain.yaml"),
       loadYaml("details.yaml"),
       loadYaml("waf.yaml"),
       loadYaml("chooser.yaml"),
+      loadYaml("visuals.yaml"),
     ]);
     state.manifest = manifest;
     state.plat = plat;
@@ -801,6 +835,7 @@ async function init() {
     state.details = details || {};
     state.waf = waf || {};
     state.chooser = chooser;
+    state.visuals = visuals;
     readParams();
     const pids = (state.waf.pillars || []).map((p) => p.id);
     state.qs = state.qs === null ? pids : state.qs.filter((id) => pids.includes(id));

@@ -1,0 +1,129 @@
+# Drawings for "How it works" and the texts of the interactive examples.
+#
+# scenes: one drawing per component, keyed by the ids in platform.yaml
+#   nodes: name: [icon, label, column 0-2, row]   "|" in a label starts a new line
+#   steps: one entry per "how" step in details.yaml. "a" lights up a node, "a>b" lights up both and animates the arrow.
+scenes:
+  mirroring:
+    nodes: {src: [db, "Source|database", 0, 0], log: [clock, "Change log", 0, 1], ol: [table, "Delta tables|in OneLake", 1, 1], spark: [code, "Spark", 2, 0], sql: [db, "SQL endpoint", 2, 1], dl: [bolt, "Direct Lake", 2, 2]}
+    steps: [[src], [src>ol], [src>log], [log>ol], [ol>spark, ol>sql, ol>dl]]
+  openmirroring:
+    nodes: {app: [partner, "Partner tool|or your app", 0, 0], lz: [file, "Landing zone", 1, 0], chg: [copy, "Change files", 1, 1], ol: [table, "Delta tables|in OneLake", 2, 0]}
+    steps: [[lz], [app>lz], [app>chg], [lz>ol, chg>ol]]
+  shortcut:
+    nodes: {ext: [cloud, "ADLS, S3,|Dataverse", 0, 0], sc: [link, "Shortcut in|the lakehouse", 1, 0], eng: [code, "Spark, SQL,|Power BI", 2, 0]}
+    steps: [[sc], [sc>ext], [sc>eng], [ext>sc, sc>eng]]
+  copyjob:
+    nodes: {src: [db, "Source tables", 0, 0], job: [copy, "Copy job", 1, 0], dst: [lake, "Lakehouse or|warehouse", 2, 0], mark: [tag, "Last position", 1, 1]}
+    steps: [[src], [dst], [job], [mark>job, src>job, job>dst]]
+  pipeline:
+    nodes: {trg: [clock, "Schedule|or event", 0, 0], a: [copy, "Copy", 1, 0], b: [code, "Notebook", 2, 0], ok: [check, "Refresh|model", 2, 1], err: [bell, "Alert", 1, 1], mon: [gauge, "Monitor hub", 0, 1]}
+    steps: [[a, b, ok, err], [a>b, b>ok, a>err], [a, b], [trg>a], [mon]]
+  dataflow:
+    nodes: {src: [file, "Source", 0, 0], s1: [tool, "Remove|test rows", 1, 0], s2: [tool, "Split|columns", 1, 1], dst: [warehouse, "Destination|table", 2, 1], clk: [clock, "Schedule", 0, 1]}
+    steps: [[src>s1], [s1>s2], [s2>dst], [clk>s2]]
+  eventstream:
+    nodes: {src: [device, "Devices,|Kafka, CDC", 0, 1], t: [flow, "Filter and|enrich", 1, 1], eh: [clock, "Eventhouse", 2, 0], lh: [lake, "Lakehouse", 2, 1], act: [bell, "Activator", 2, 2]}
+    steps: [[src], [src>t], [t>eh, t>lh, t>act], [src>t, t>eh, t>lh, t>act]]
+  rthub:
+    nodes: {s1: [stream, "Sales stream", 0, 0], s2: [stream, "Fabric events", 0, 1], hub: [hub, "Real-Time|hub", 1, 0], you: [person, "You", 1, 1], es: [flow, "Eventstream", 2, 0], al: [bell, "Alert", 2, 1]}
+    steps: [[you>hub], [s1>hub, s2>hub], [s1], [hub>es, hub>al]]
+  dataagent:
+    nodes: {q: [chat, "Question", 0, 0], ag: [agent, "Data agent", 1, 0], ex: [doc, "Instructions,|examples", 1, 1], lh: [lake, "Lakehouse", 2, 0], sm: [model, "Semantic|model", 2, 1], kq: [clock, "KQL|database", 2, 2], ans: [table, "Answer", 0, 1]}
+    steps: [[lh, sm, kq], [ex>ag], [q>ag, ag>sm], [sm], [ag>ans]]
+  copilot:
+    nodes: {you: [person, "You", 0, 0], cp: [spark, "Copilot", 1, 0], ctx: [table, "Context: your|table names", 1, 1], dr: [doc, "Draft", 2, 0], run: [check, "You check|and run it", 2, 1]}
+    steps: [[cp], [you>cp], [ctx>cp, cp>dr], [dr>run]]
+  semanticmodel:
+    nodes: {d1: [users, "Customer", 0, 0], d2: [clock, "Date", 0, 1], f: [table, "Sales", 1, 0], m: [function, "Measure:|Margin %", 1, 1], sec: [lock, "Roles", 2, 1], rep: [chart, "Reports,|agents", 2, 0]}
+    steps: [[f, d1, d2], [d1>f, d2>f], [f>m], [sec], [f>rep]]
+  catalog:
+    nodes: {you: [person, "You", 0, 0], cat: [catalog, "OneLake|catalog", 1, 0], flt: [tag, "Filter:|Certified", 1, 1], it: [model, "Customer|model", 2, 0], own: [users, "Owner, lineage,|label", 2, 1]}
+    steps: [[you>cat], [flt>cat], [cat>it, it>own]]
+  olsecurity:
+    nodes: {role: [shield, "Role", 1, 0], tb: [table, "Sales table", 0, 0], rows: [lock, "Rows: only|Germany", 0, 1], mem: [users, "Members", 1, 1], eng: [code, "Spark, SQL,|Power BI", 2, 0], res: [table, "Only allowed|rows", 2, 1]}
+    steps: [[role], [tb>role], [rows>role], [mem>role], [role>eng, eng>res]]
+  purview:
+    nodes: {pv: [shield, "Purview|policies", 0, 0], lb: [tag, "Label:|Confidential", 1, 0], it: [doc, "Report", 2, 0], dlp: [lock, "DLP policy", 1, 1], log: [catalog, "Audit log", 2, 1]}
+    steps: [[pv], [pv>lb, lb>it], [pv>dlp, dlp>it], [it>log]]
+  domains:
+    nodes: {fin: [domain, "Finance", 0, 0], sal: [domain, "Sales", 2, 0], w1: [app, "Workspace|Ledger", 0, 1], w2: [app, "Workspace|Stores", 2, 1], adm: [person, "Domain|admins", 1, 0]}
+    steps: [[fin, sal], [w1>fin, w2>sal], [adm>fin, adm>sal]]
+  lineage:
+    nodes: {s: [db, "Source", 0, 0], t: [table, "Table", 1, 0], m: [model, "Model", 2, 0], r: [chart, "Report", 2, 1], o: [users, "Owners", 1, 1]}
+    steps: [[s, t, m, r], [s>t, t>m, m>r], [t, r>o]]
+  lakehouse:
+    nodes: {f: [file, "Files", 0, 0], sp: [code, "Spark", 1, 0], t: [table, "Delta tables", 1, 1], se: [db, "SQL endpoint", 2, 0], pbi: [chart, "Power BI", 2, 1]}
+    steps: [[f], [f>sp, sp>t], [t>se], [t>pbi]]
+  warehouse:
+    nodes: {d: [file, "Files or|tables", 0, 0], st: [table, "Staging|table", 1, 0], fa: [layers, "Facts and|dimensions", 1, 1], pbi: [chart, "Power BI", 2, 0], sql: [code, "SQL tools", 2, 1]}
+    steps: [[st, fa], [d>st], [st>fa], [fa>pbi, fa>sql]]
+  eventhouse:
+    nodes: {ev: [stream, "Events", 0, 0], up: [function, "Update|policy", 1, 0], hot: [bolt, "Hot cache", 1, 1], kq: [code, "KQL queries", 2, 0], db: [gauge, "Dashboards", 2, 1], act: [bell, "Activator", 2, 2]}
+    steps: [[ev>up], [up], [up>hot], [hot>kq, hot>db, hot>act]]
+  sqldb:
+    nodes: {app: [app, "App", 0, 0], db: [db, "SQL database", 1, 0], ol: [lake, "Copy in|OneLake", 1, 1], an: [chart, "Analytics", 2, 1]}
+    steps: [[db], [app>db], [db>ol], [ol>an]]
+  notebook:
+    nodes: {lh: [lake, "Lakehouse", 0, 0], nb: [code, "Notebook", 1, 0], n1: [gauge, "Spark node", 2, 0], n2: [gauge, "Spark node", 2, 1], clk: [clock, "Schedule|or pipeline", 0, 1]}
+    steps: [[lh>nb], [nb], [nb>n1, nb>n2], [clk>nb]]
+  mlv:
+    nodes: {br: [table, "Bronze|orders", 0, 0], si: [layers, "Silver view", 1, 0], go: [layers, "Gold view", 2, 0], dec: [flow, "Incremental,|full, or skip", 1, 1], clk: [clock, "Schedule", 0, 1]}
+    steps: [[si, go], [br>si, si>go], [br>si, dec>si], [clk>dec, br>si, si>go]]
+  datascience:
+    nodes: {d: [table, "Training|data", 0, 0], nb: [code, "Notebook", 1, 0], ml: [clock, "MLflow runs", 1, 1], reg: [brain, "Best model", 2, 0], out: [table, "Scores", 2, 1]}
+    steps: [[d>nb], [nb>ml], [ml>reg], [reg>out]]
+  kql:
+    nodes: {db: [clock, "KQL|database", 0, 0], w: [code, "where", 1, 0], s: [code, "summarize", 1, 1], ch: [chart, "Chart", 2, 0], pin: [gauge, "Dashboard|or alert", 2, 1]}
+    steps: [[db], [db>w, w>s], [s>ch], [ch>pin]]
+  sqlendpoint:
+    nodes: {lh: [lake, "Lakehouse", 0, 0], t: [table, "Delta tables", 0, 1], se: [db, "SQL endpoint", 1, 0], v: [layers, "Views", 1, 1], cl: [code, "SSMS,|VS Code", 2, 0]}
+    steps: [[lh>se], [t>se], [cl>se], [v>se]]
+  directlake:
+    nodes: {t: [table, "Delta tables", 0, 0], fr: [tag, "Version|to read", 1, 1], mem: [bolt, "Model in|memory", 1, 0], v: [chart, "Report", 2, 0]}
+    steps: [[mem>t], [t>fr], [v>mem, t>mem], [mem>v]]
+  graphql:
+    nodes: {t: [table, "Fabric tables", 0, 0], sc: [ontology, "Schema", 1, 1], api: [api, "One endpoint", 1, 0], app: [app, "App", 2, 0], js: [doc, "JSON", 2, 1]}
+    steps: [[t>api], [api>sc], [app>api], [api>js]]
+  modelendpoint:
+    nodes: {m: [brain, "Registered|model", 0, 0], ep: [plug, "Endpoint", 1, 0], app: [app, "App", 2, 0], p: [check, "Prediction", 2, 1]}
+    steps: [[m], [m>ep], [app>ep], [ep>p]]
+  activator:
+    nodes: {s: [stream, "Stream", 0, 0], o: [device, "Freezer 1,|Freezer 2", 1, 0], r: [clock, "Rule: too warm|for 10 min", 1, 1], a: [chat, "Teams|message", 2, 1]}
+    steps: [[s], [s>o], [o>r], [r>a]]
+  rtdashboard:
+    nodes: {db: [clock, "KQL|database", 0, 0], q: [code, "KQL query", 1, 0], t: [chart, "Tile", 2, 0], v: [person, "Viewer", 2, 1]}
+    steps: [[db], [db>q, q>t], [q>t], [v>t]]
+
+# Interactive examples. "items" says in which component panels an example appears. The logic is in visuals.js.
+demos:
+  - id: move
+    icon: copy
+    title: Copy, shortcut, or mirroring?
+    text: "Add an order at the source and watch who sees it, and when."
+    items: [copyjob, shortcut, mirroring]
+  - id: read
+    icon: chart
+    title: How Power BI reads your data
+    text: "New data arrives. See what a report shows with Import, DirectQuery, and Direct Lake."
+    items: [directlake, semanticmodel]
+  - id: store
+    icon: db
+    title: Which data store fits?
+    text: "Pick what you want to do. The matching store lights up."
+    items: [lakehouse, warehouse, eventhouse, sqldb]
+  - id: security
+    icon: lock
+    title: Who sees which rows?
+    text: "One table, four people. Switch the person and see what is left of the table."
+    items: [olsecurity]
+  - id: alert
+    icon: bell
+    title: When does an alert go out?
+    text: "Move the limit and the duration, and watch how many messages the team gets."
+    items: [activator]
+  - id: medallion
+    icon: layers
+    title: "Bronze, Silver, Gold"
+    text: "Follow the same five orders from raw to report-ready."
+    items: []
