@@ -311,7 +311,7 @@ pillars:
             text: Use a reservation for the steady baseline and pay-as-you-go for spikes.
             learn: https://learn.microsoft.com/azure/cost-management-billing/reservations/fabric-capacity
           - area: Autoscale billing
-            text: For bursty Spark and data warehouse jobs, autoscale billing charges only for active jobs.
+            text: For bursty Spark and data warehouse jobs, autoscale billing charges only for active jobs. Microsoft now calls it on-demand billing for Spark.
           - area: Overage billing
             text: A safety net for occasional spikes, so you can run a capacity at higher utilization without disruptions.
           - area: Sizing

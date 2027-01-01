@@ -13,6 +13,12 @@ main:
 
 # Places where the article and the current product documentation differ
 updates:
+  - items: [z-purview]
+    status: Retiring
+    title: Purview data governance is being retired
+    article: "Unified Catalog and Data Map are part of the governance layer."
+    today: "Microsoft is moving data governance into Fabric. New Purview data governance accounts can no longer be created, and existing ones stay in maintenance mode through November 12, 2027. Use the OneLake catalog for new platforms. Labels, data loss prevention, and audit in Purview are not affected."
+    learn: https://learn.microsoft.com/purview/unified-catalog-data-quality
   - items: [z-policy]
     status: Imprecise
     title: What Azure Policy covers

@@ -111,9 +111,10 @@ function readParams() {
   const p = new URLSearchParams(location.search);
   state.ref = p.get("ref") || state.manifest[0].id;
   state.view = p.get("view") === "detailed" ? "detailed" : "simple";
-  state.tab = ["waf", "notes"].includes(p.get("tab")) ? p.get("tab") : "map";
+  state.tab = ["waf", "design", "notes"].includes(p.get("tab")) ? p.get("tab") : "map";
   // Without "uc" the main path opens. "uc=none" shows the whole architecture.
   state.sel = p.get("uc");
+  state.part = ["steps", "decisions", "quality", "governance"].includes(p.get("part")) ? p.get("part") : "steps";
   // Highlighted Well-Architected pillar, none by default
   state.qs = (p.get("q") || "").split(",").filter(Boolean);
   const t = p.get("theme");
@@ -123,6 +124,7 @@ function writeParams() {
   const p = new URLSearchParams();
   p.set("ref", state.ref);
   if (state.tab !== "map") p.set("tab", state.tab);
+  if (state.tab === "design" && state.part !== "steps") p.set("part", state.part);
   if (state.view !== "simple") p.set("view", state.view);
   if (state.sel !== mainPath()) p.set("uc", state.sel || "none");
   if (state.qs.length) p.set("q", state.qs.join(","));
@@ -308,6 +310,7 @@ function renderSubnav() {
   const tab = (id, label) => `<button data-tabto="${id}" aria-pressed="${state.tab === id}">${label}</button>`;
   $("#subnav").innerHTML = tab("map", "Map")
     + tab("waf", `Well-Architected<span class="dots5" aria-hidden="true">${state.waf.pillars.map((p) => `<i class="${a.waf?.[p.id]?.length ? "" : "no"}" style="--qc:${p.color}"></i>`).join("")}</span>`)
+    + tab("design", "Design guide")
     + (upd ? tab("notes", `Article vs. today<b class="cnt">${upd}</b>`) : "")
     + (a.source ? `<a class="based-on" href="${esc(a.source.url)}" target="_blank" rel="noopener" title="${esc(a.source.title)}">Microsoft article ↗</a>` : "");
 }
@@ -323,7 +326,7 @@ function renderInfo() {
   const onMap = state.tab === "map";
   $("#page-map").hidden = !onMap;
   $("#page-info").hidden = onMap;
-  $("#page-info").innerHTML = state.tab === "waf" ? wafPage() : state.tab === "notes" ? notesPage() : "";
+  $("#page-info").innerHTML = state.tab === "waf" ? wafPage() : state.tab === "design" ? designPage() : state.tab === "notes" ? notesPage() : "";
 }
 const guidePoint = (x) => `<div class="wa-g"><b>${esc(x.area)}</b><p>${esc(x.text)} ${learnLink(x.learn)}</p></div>`;
 // Design methodology of the Fabric guidance, with the matching parts of the open architecture.
@@ -356,6 +359,64 @@ function wafPage() {
           ${p.tradeoffs?.length ? `<details class="wa-t"><summary>Tradeoffs</summary><ul>${p.tradeoffs.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : ""}</details>
         <details><summary>Components that support it (${comps.length})</summary><div class="links">${comps.map((id) => `<button data-open="${esc(id)}" data-dtab="waf">${esc(get(id).item.name)}</button>`).join("")}</div></details></div></section>`;
     }).join("")}`;
+}
+/* ---------- Design guide: build order, decisions, quality and governance requirements ---------- */
+const inScope = (id) => { const s = archScope(); return !!get(id) && (!s || s.has(id)); };
+const PARTS = [["steps", "Build order"], ["decisions", "Trade-offs"], ["quality", "Quality"], ["governance", "Governance"]];
+function designPage() {
+  const D = state.design, part = state.part;
+  const chips = (ids) => linkBtns((ids || []).filter((id) => get(id)));
+  const dq = (id) => D.decisions.find((d) => d.id === id);
+  const copy = part === "steps" ? "" : `<button class="wa-map" data-copymd>Copy as a Markdown table</button>`;
+  const body = {
+    steps: () => `<p class="lead">A possible order of work. Each step leads to the matching part of this guide.</p>
+      <ol class="dg-steps">${D.steps.map((s) => `<li><b>${esc(s.name)}</b><p>${esc(s.text)}</p><button data-part="${esc(s.to)}" ${s.d ? `data-dec="${esc(s.d)}"` : ""}>${esc(s.d ? dq(s.d).q : PARTS.find(([k]) => k === s.to)[1] + " requirements")} →</button></li>`).join("")}</ol>`,
+    decisions: () => `<p class="lead">${D.decisions.length} decisions shape a Fabric platform. Every option gives you something and costs you something.</p>
+      ${D.decisions.map((d) => `<details class="dg-d" id="dg-${esc(d.id)}"><summary><b>${esc(d.q)}</b><span>${d.options.map((o) => esc(o.name)).join(" · ")}</span></summary>
+        <p><b>What decides it:</b> ${esc(d.decides)}</p>
+        <div class="dg-o">${d.options.map((o) => optionHtml(d, o, chips)).join("")}</div><p class="q-src">${learnLink(d.learn)}</p></details>`).join("")}`,
+    quality: () => `<p class="lead">Agree on a number for each requirement before you build. The targets below are made-up examples. Replace them with your own.</p>
+      <div class="dg-r">${D.quality.map((r) => { const p = state.waf.pillars.find((x) => x.id === r.pillar);
+        return `<section style="--qc:${p.color}"><span class="dg-k">${esc(p.name)}</span><h3>${esc(r.name)}</h3><p>${esc(r.ask)}</p>
+          <p class="dg-e"><b>Example target</b>${esc(r.example)}</p><p><b>How to meet it</b><br>${esc(r.how)}</p>
+          <div class="links">${chips(r.items)}</div><button class="dg-go" data-part="decisions" data-dec="${esc(r.d)}">Trade-off: ${esc(dq(r.d).q)}</button></section>`; }).join("")}</div>`,
+    governance: () => `<p class="lead">Rules most organizations need, how Fabric helps to meet them, and where it stops. Laws and internal policies can demand more.</p>
+      <div class="dg-r">${D.governance.map((r) => `<section style="--qc:#0f8f7e"><h3>${esc(r.name)}</h3><p>${esc(r.rule)}</p>
+        <p><b>How to meet it</b><br>${esc(r.how)}</p><p class="dg-e"><b>Evidence</b>${esc(r.proof)}</p><p class="dg-l"><b>Limit</b>${esc(r.limit)}</p>
+        <div class="links">${chips(r.items)}</div><p class="q-src">${learnLink(r.learn)}</p></section>`).join("")}</div>`,
+  }[part]();
+  return `<h2>Design guide</h2>
+    <nav class="dg-nav" aria-label="Parts of the design guide">${PARTS.map(([k, t]) => `<button data-part="${k}" aria-pressed="${k === part}">${t}</button>`).join("")}</nav>
+    ${body}${copy ? `<p>${copy}</p>` : ""}
+    <p class="from">The selection and the examples are suggestions of this project. The facts come from the linked Microsoft pages, checked on January 1, 2027. The guide is the same for every architecture. ${part === "decisions" ? `The tag "In this architecture" marks components that ${esc(state.arch.name)} uses.` : ""}</p>`;
+}
+const optionHtml = (d, o, chips) => {
+  const used = d.tag && o.items.some((id) => inScope(id));
+  return `<section><h4>${esc(o.name)}${used ? "<em>In this architecture</em>" : ""}</h4>
+    <p>${esc(o.when)}</p><p class="plus">${esc(o.plus)}</p><p class="minus">${esc(o.minus)}</p><div class="links">${chips(o.items)}</div></section>`;
+};
+// Trade-offs of one component, shown in its details
+function tradeoffsFor(id) {
+  const hits = state.design.decisions.flatMap((d) => d.options.filter((o) => o.items.includes(id) && o.items[0] === id).map((o) => ({ d, o })));
+  return hits.length ? `<h4>Trade-offs</h4>${hits.map(({ d, o }) => `<div class="dg-t"><b>${esc(d.q)}</b><p class="plus">${esc(o.plus)}</p><p class="minus">${esc(o.minus)}</p>
+    <button class="dg-go" data-part="decisions" data-dec="${esc(d.id)}">Compare ${d.options.length} options</button></div>`).join("")}` : "";
+}
+function openPart(part, dec) {
+  closeDrawer();
+  state.part = part;
+  setTab("design");
+  const el = dec && document.getElementById(`dg-${dec}`);
+  if (el) { el.open = true; el.scrollIntoView({ block: "start" }); } else scrollTo(0, 0);
+}
+// A table to paste into your own requirements document, with an empty column to fill in
+function designMarkdown() {
+  const D = state.design, c = (x) => String(x).replace(/\|/g, "\\|");
+  const table = (head, rows) => [head, head.map(() => "---"), ...rows].map((r) => `| ${r.map(c).join(" | ")} |`).join("\n");
+  return {
+    decisions: () => table(["Decision", "Options", "What decides it", "Our choice", "Reason"], D.decisions.map((d) => [d.q, d.options.map((o) => o.name).join(", "), d.decides, "", ""])),
+    quality: () => table(["Requirement", "Question", "Example target", "Our target", "How to meet it"], D.quality.map((r) => [r.name, r.ask, r.example, "", r.how])),
+    governance: () => table(["Requirement", "Rule", "How to meet it", "Evidence", "Limit", "Owner"], D.governance.map((r) => [r.name, r.rule, r.how, r.proof, r.limit, ""])),
+  }[state.part]();
 }
 function notesPage() {
   const a = state.arch;
@@ -544,7 +605,7 @@ function showItem(id) {
   const code = x.code ? `<h4>Code</h4><div class="code"><span class="lang">${esc(x.code.lang)}</span><pre><code>${esc(x.code.text.trimEnd())}</code></pre><button class="copy" data-copy>Copy</button></div>` : "";
   // One topic per tab. The first tab answers: what is it, what does it do here, and when do I use it?
   const tabs = [
-    ["over", "Overview", `${scopeNote(id)}${note ? `<div class="here"><b>In ${esc(state.arch.name)}</b><p>${esc(note)}</p></div>` : ""}${updatesFor(id).map(updateHtml).join("")}${flow}${x.example ? `<h4>Example</h4><p>${esc(x.example)}</p>` : ""}${deep.use}${ucHtml}${learn}`],
+    ["over", "Overview", `${scopeNote(id)}${note ? `<div class="here"><b>In ${esc(state.arch.name)}</b><p>${esc(note)}</p></div>` : ""}${updatesFor(id).map(updateHtml).join("")}${flow}${x.example ? `<h4>Example</h4><p>${esc(x.example)}</p>` : ""}${deep.use}${tradeoffsFor(id)}${ucHtml}${learn}`],
     ["how", "How it works", `${deep.how}${demosFor(id)}${id === "lakehouse" ? '<div class="links"><button data-medal="0">See Bronze, Silver, and Gold with an example</button></div>' : ""}${code}`],
     ["waf", "Well-Architected", qualityHtml(id)],
     ["facts", "Facts & tips", `${deep.facts}${deep.tips}${it.summary && x.plain && deep.facts ? `<h4>More details</h4><p>${esc(it.summary)}</p>` : ""}${teamHtml}`],
@@ -719,6 +780,11 @@ document.addEventListener("click", (e) => {
   }
   if (b.dataset.view) { state.view = b.dataset.view; render(); return; }
   if (b.dataset.tabto) { closeDrawer(); setTab(b.dataset.tabto); return; }
+  if (b.dataset.part) { openPart(b.dataset.part, b.dataset.dec); return; }
+  if ("copymd" in b.dataset) {
+    navigator.clipboard.writeText(designMarkdown()).then(() => { b.textContent = "Copied"; }, () => { b.textContent = "Copy is blocked in this browser"; });
+    return;
+  }
   if (b.dataset.jump) { document.getElementById(b.dataset.jump)?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" }); return; }
   if (b.dataset.qmap) { closeDrawer(); state.qs = [b.dataset.qmap]; select(null); scrollTo(0, 0); return; }
   if ("chooser" in b.dataset) { showChooser(); return; }
@@ -842,12 +908,13 @@ async function refreshIfOutdated() {
 async function init() {
   if (await refreshIfOutdated()) return;
   try {
-    const [manifest, plat, explain, details, waf, chooser, visuals] = await Promise.all([
+    const [manifest, plat, explain, details, waf, design, chooser, visuals] = await Promise.all([
       fetch("architectures/manifest.json", { cache: "no-store" }).then((r) => r.json()),
       loadYaml("platform.yaml"),
       loadYaml("explain.yaml"),
       loadYaml("details.yaml"),
       loadYaml("waf.yaml"),
+      loadYaml("design.yaml"),
       loadYaml("chooser.yaml"),
       loadYaml("visuals.yaml"),
     ]);
@@ -856,6 +923,7 @@ async function init() {
     state.explain = explain || {};
     state.details = details || {};
     state.waf = waf || {};
+    state.design = design || {};
     state.chooser = chooser;
     state.visuals = visuals;
     readParams();

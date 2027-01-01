@@ -477,6 +477,43 @@ for d in as_list("visuals.yaml", visuals.get("demos"), "demos"):
         if x not in known:
             err(f"visuals.yaml.demos.{d.get('id')}", f"unknown id '{x}'")
 
+# ---------- design.yaml ----------
+design = load(APP / "design.yaml") or {}
+decisions = as_list("design.yaml", design.get("decisions"), "decisions")
+decision_ids = [d.get("id") for d in decisions]
+pillar_ids = {p.get("id") for p in waf.get("pillars") or []}
+
+
+def check_design(where: str, x, fields, items=True) -> None:
+    require(where, x, fields)
+    extra = set(x) - set(fields) - {"items", "d", "learn", "options", "tag"}
+    if extra:
+        err(where, f"unknown keys {sorted(extra)}, maybe a text with a comma needs quotes")
+    for k in (x.get("items") or []) if items else []:
+        if k not in known:
+            err(where, f"unknown id '{k}'")
+    if x.get("d") and x["d"] not in decision_ids:
+        err(where, f"unknown decision '{x['d']}'")
+
+
+if len(set(decision_ids)) != len(decision_ids):
+    err("design.yaml.decisions", "duplicate ids")
+for i, x in enumerate(as_list("design.yaml", design.get("steps"), "steps")):
+    check_design(f"design.yaml.steps[{i}]", x, ["name", "text", "to"])
+    if x.get("to") not in ("decisions", "quality", "governance"):
+        err(f"design.yaml.steps[{i}]", f"unknown target '{x.get('to')}'")
+for d in decisions:
+    dw = f"design.yaml.decisions.{d.get('id')}"
+    check_design(dw, d, ["id", "q", "decides", "learn", "options"])
+    for j, o in enumerate(as_list(dw, d.get("options"), "options")):
+        check_design(f"{dw}.options[{j}]", o, ["name", "when", "plus", "minus"])
+for i, r in enumerate(as_list("design.yaml", design.get("quality"), "quality")):
+    check_design(f"design.yaml.quality[{i}]", r, ["name", "pillar", "ask", "example", "how", "items", "d"])
+    if r.get("pillar") not in pillar_ids:
+        err(f"design.yaml.quality[{i}]", f"unknown pillar '{r.get('pillar')}'")
+for i, r in enumerate(as_list("design.yaml", design.get("governance"), "governance")):
+    check_design(f"design.yaml.governance[{i}]", r, ["name", "rule", "how", "proof", "limit", "items", "learn"])
+
 # ---------- result ----------
 if errors:
     print(f"YAML validation failed with {len(errors)} problem(s):\n")

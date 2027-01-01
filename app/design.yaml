@@ -1,0 +1,148 @@
+# Design guide: what an architect has to decide, require, and govern before and while building.
+# The selection, the build order, and the example targets are suggestions of this project. Facts come from the linked Microsoft pages.
+# items: components on the map. With tag: true, options whose components the open architecture uses are marked.
+
+steps:
+  - {name: Collect the requirements, text: "Agree on the quality targets and the governance rules with the business, security, and operations before you choose components.", to: quality}
+  - {name: Find the critical flows, text: "Name the sources, the consumers, and how fresh the data must be for each flow. Start with one flow that matters.", to: decisions, d: speed}
+  - {name: Choose store and ingestion, text: "Decide where the data lives and how it gets there.", to: decisions, d: store}
+  - {name: Plan workspaces and capacities, text: "Separate layers, environments, and teams. Decide who shares compute with whom.", to: decisions, d: workspaces}
+  - {name: Set up access and governance, text: "Define roles, labels, owners, and tenant settings before the first real data arrives.", to: governance}
+  - {name: Set up deployment and monitoring, text: "Connect Git, define the release path, and turn on monitoring and budget alerts.", to: decisions, d: release}
+  - {name: Build one flow end to end, text: "Measure capacity use, freshness, and report speed with realistic data. Then choose the capacity size.", to: decisions, d: billing}
+  - {name: Test and hand over, text: "Test recovery, access, and load against the targets. Write down who runs the platform.", to: quality}
+
+decisions:
+  - id: store
+    tag: true
+    q: Where does the data live?
+    decides: "The skills of the team, the type of data, and whether you need transactions over several tables."
+    learn: https://learn.microsoft.com/fabric/fundamentals/decision-guide-data-store
+    options:
+      - {name: Lakehouse, items: [lakehouse], when: "The team knows Spark, and the data includes files or semi-structured data.", plus: "All data types in one place, with read-only SQL on top", minus: "No writes with T-SQL, and the tables need maintenance"}
+      - {name: Warehouse, items: [warehouse], when: "The team knows T-SQL, and the data is modeled as tables.", plus: "Full T-SQL with transactions over several tables", minus: "Not made for files and images"}
+      - {name: Eventhouse, items: [eventhouse], when: "Events, logs, or sensor data must be searchable within seconds.", plus: "Fast queries on time-based and text data", minus: "KQL is one more language, and availability in OneLake must be turned on"}
+      - {name: SQL database, items: [sqldb], when: "An application reads and writes single records.", plus: "Made for transactions, with an automatic copy in OneLake for analytics", minus: "Not a store for large analytics workloads"}
+  - id: ingest
+    tag: true
+    q: How does the data get into Fabric?
+    decides: "Whether a copy is allowed, how fresh the data must be, and how much you have to transform on the way."
+    learn: https://learn.microsoft.com/fabric/fundamentals/decision-guide-pipeline-dataflow-spark
+    options:
+      - {name: Shortcut, items: [shortcut], when: "The data already sits in a supported lake or in another workspace.", plus: "No copy, no load job, always current", minus: "You depend on the speed, cost, and availability of the source"}
+      - {name: Mirroring, items: [mirroring, openmirroring], when: "You need a near real-time replica of an operational database.", plus: "Little to build and no load on the capacity for the replication", minus: "Only supported sources, and no transformation on the way"}
+      - {name: Copy job, items: [copyjob], when: "You need full or incremental copies with little setup.", plus: "Handles incremental loads for you", minus: "Only light transformation"}
+      - {name: Pipeline, items: [pipeline], when: "Several steps depend on each other.", plus: "Orchestration, parameters, and error handling", minus: "More to build, test, and maintain"}
+      - {name: Dataflow Gen2, items: [dataflow], when: "Analysts shape the data themselves with Power Query.", plus: "Many connectors and more than 300 transformations without code", minus: "Little control over how it runs, so measure the capacity use with large volumes"}
+      - {name: Eventstream, items: [eventstream], when: "Data arrives as events.", plus: "Routes events to several targets as they arrive", minus: "Runs all the time and uses capacity all the time"}
+  - id: speed
+    q: How fresh must the data be?
+    decides: "What the business does differently when the data is newer. Ask this before you choose streaming."
+    learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/overview#design-methodology
+    options:
+      - {name: Scheduled batch, items: [pipeline, copyjob, notebook], when: "Decisions are made daily or hourly.", plus: "Simple to build, to repeat, and to test", minus: "Data is as old as the last run"}
+      - {name: Near real-time replica, items: [mirroring], when: "Reports should follow an operational database closely.", plus: "Fresh data without a streaming project", minus: "You get the source tables as they are"}
+      - {name: Streaming, items: [eventstream, eventhouse, activator], when: "Someone or something reacts within seconds.", plus: "Immediate alerts and live dashboards", minus: "More components, constant capacity use, and harder tests"}
+  - id: transform
+    q: How do you transform the data?
+    decides: "The language the team can maintain in two years."
+    learn: https://learn.microsoft.com/fabric/fundamentals/decision-guide-pipeline-dataflow-spark
+    options:
+      - {name: Notebooks with Spark, items: [notebook], when: "Logic is complex or volumes are large.", plus: "Most flexible, can be tested like code", minus: "Needs Spark skills"}
+      - {name: T-SQL in the warehouse, items: [warehouse], when: "The logic already exists as stored procedures.", plus: "Known language, transactions included", minus: "Limited for files and nested data"}
+      - {name: Dataflow Gen2, items: [dataflow], when: "Business teams own the logic.", plus: "Visual and easy to start", minus: "Large flows become hard to review"}
+      - {name: Materialized lake views, items: [mlv], when: "Silver and gold can be described as SQL queries.", plus: "Dependencies, refresh, and data quality rules are built in", minus: "Only for tables in a lakehouse"}
+  - id: bimode
+    q: How does Power BI read the data?
+    decides: "Model size, freshness, and where the access rules are defined."
+    learn: https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview
+    options:
+      - {name: Direct Lake, items: [directlake], when: "Large Delta tables in OneLake are ready for reports.", plus: "Speed close to Import without copying all the data", minus: "Needs a Fabric capacity, well-kept tables, and a size within the limits of the SKU"}
+      - {name: Import, items: [semanticmodel], when: "Models are small to medium, or come from many sources.", plus: "Fast, and works with any connector", minus: "A full copy that is only as fresh as the last refresh"}
+      - {name: DirectQuery, items: [semanticmodel], when: "Data must stay in the source or change by the minute.", plus: "No copy, and the source applies its own access rules", minus: "Every click sends queries to the source, which is often slower"}
+  - id: workspaces
+    q: How do you split workspaces?
+    decides: "Who may see and change what. A workspace is the boundary for access, deployment, and capacity."
+    learn: https://learn.microsoft.com/fabric/onelake/onelake-medallion-lakehouse-architecture
+    options:
+      - {name: One workspace per environment, items: [z-git], when: "One small team runs one solution.", plus: "Easy to understand and to deploy", minus: "Everyone with a role sees all layers"}
+      - {name: One workspace per layer, items: [lakehouse, olsecurity], when: "Raw data must be protected from report builders. Microsoft recommends this for medallion lakehouses.", plus: "Control per layer: bronze for engineers, gold for analysts", minus: "Three layers times three environments already make nine workspaces"}
+      - {name: Workspaces per business domain, items: [domains, catalog], when: "Several business areas own their data.", plus: "Clear ownership, and rules can be delegated to the domain", minus: "Needs common standards and a central platform team"}
+  - id: capacity
+    q: Who shares a capacity?
+    decides: "What happens to the others when one workload peaks."
+    learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/performance-efficiency#design-scaling-strategies
+    options:
+      - {name: One shared capacity, items: [z-cap], when: "Workloads are small or peak at different times.", plus: "Best use of what you pay for", minus: "One heavy job can slow down everyone"}
+      - {name: Production apart from development, items: [z-cap, z-iac], when: "Production reports must not suffer from tests.", plus: "Tests cannot disturb users, and development can be paused", minus: "Two capacities to size and watch"}
+      - {name: Own capacity for critical workloads, items: [z-cap, z-cost], when: "A workload is critical, very spiky, or paid by another team.", plus: "Predictable performance and clear costs", minus: "Highest cost, with unused headroom"}
+  - id: billing
+    q: How do you pay for compute?
+    decides: "How steady the load is."
+    learn: https://learn.microsoft.com/fabric/data-engineering/autoscale-billing-for-spark-overview
+    options:
+      - {name: Pay-as-you-go, items: [z-cost], when: "You are still measuring, or can pause often.", plus: "Flexible, stop at any time", minus: "More expensive for a capacity that always runs"}
+      - {name: Reservation, items: [z-cost], when: "The load is known and steady.", plus: "Lower price for one or three years", minus: "A commitment. Pausing no longer saves money"}
+      - {name: On-demand billing for Spark, items: [notebook, z-cost], when: "Spark jobs are heavy but irregular.", plus: "Spark no longer competes with reports for the capacity", minus: "A separate bill that needs its own limit"}
+  - id: network
+    q: How closed must the network be?
+    decides: "Written security requirements, not a general feeling. Every step adds limits."
+    learn: https://learn.microsoft.com/fabric/security/security-workspace-level-private-links-overview
+    options:
+      - {name: Identity first, items: [z-entra], when: "Conditional Access and multifactor authentication meet the security rules.", plus: "All features work, little to operate", minus: "Fabric stays reachable over the internet for signed-in users"}
+      - {name: Private link per workspace, items: [z-pl], when: "Only some workspaces hold sensitive data.", plus: "Protects the sensitive part, the rest stays open", minus: "One private link service per workspace, and not every item type is supported"}
+      - {name: Private link for the tenant, items: [z-pl], when: "A rule forbids any public access.", plus: "One setting covers everything", minus: "Some features stop working, such as Copilot, email subscriptions, and Spark starter pools"}
+  - id: access
+    q: Where do you define data access?
+    decides: "Which tools people use to reach the data. A rule in one layer does not protect the others."
+    learn: https://learn.microsoft.com/fabric/onelake/security/get-started-security
+    options:
+      - {name: Workspace roles, items: [z-entra], when: "Everyone in the team may see the whole workspace.", plus: "Simple, managed with groups", minus: "Coarse: Admins, Members, and Contributors see all data"}
+      - {name: OneLake security, items: [olsecurity], when: "The same rule must hold in Spark, SQL, and Power BI.", plus: "One rule for tables, rows, and columns", minus: "Applies to Viewers and item readers only, not to the higher roles"}
+      - {name: Security in the semantic model, items: [semanticmodel], when: "People only use reports.", plus: "Fits business rules such as own region only", minus: "Does not protect the tables below the model"}
+  - id: release
+    q: How do changes reach production?
+    decides: "How much control and automation you need, and whether the team knows Git."
+    learn: https://learn.microsoft.com/fabric/cicd/manage-deployment
+    options:
+      - {name: Fabric deployment pipelines, items: [z-git], when: "The team prefers to work in the Fabric portal.", plus: "Quick to set up, shows the differences between stages", minus: "Linear stages and fewer ways to customize"}
+      - {name: Git with a build pipeline, items: [z-git, z-iac], when: "Every release needs tests, approvals, and settings per environment.", plus: "Production gets exactly the version that was tested", minus: "You build and maintain the pipeline"}
+  - id: recovery
+    q: What happens when a region fails?
+    decides: "How long the business can wait, and how much data it can lose."
+    learn: https://learn.microsoft.com/fabric/security/reliability-fabric
+    options:
+      - {name: One region with zones, items: [], when: "Waiting for the region to come back is acceptable.", plus: "Works without configuration in supported regions", minus: "No protection when the whole region fails"}
+      - {name: Replicate OneLake, items: [z-iac, lakehouse], when: "The data must survive, and some downtime is acceptable.", plus: "Data stays available in the paired region", minus: "Extra storage cost, the last writes can be lost, and you rebuild capacity and items yourself"}
+      - {name: Run in two regions, items: [z-iac, z-git], when: "The workload may hardly stop.", plus: "Shortest downtime", minus: "About double the platform to pay, deploy, and keep in sync"}
+
+quality:
+  - {name: Availability, pillar: rel, ask: "Which hours must reports and pipelines work?", example: "Reports work on 99.5% of working hours", how: "Separate critical workloads, alert on failures, and check the supported regions for availability zones.", items: [z-cap, z-mon, activator], d: capacity}
+  - {name: Recovery, pillar: rel, ask: "How long may an outage last, and how much data may be lost?", example: "Back within 8 hours, at most 1 hour of data lost", how: "Turn on OneLake replication, keep all items in Git, and practice the recovery.", items: [z-git, z-iac], d: recovery}
+  - {name: Repeatable loads, pillar: rel, ask: "Can a failed load run again without duplicates?", example: "Every load can be restarted at any time", how: "Write idempotent loads with merge keys or watermarks, and retry with growing pauses.", items: [pipeline, notebook], d: ingest}
+  - {name: Freshness, pillar: perf, ask: "How old may the data be when someone uses it?", example: "Sales data is at most 1 hour old", how: "Choose batch, mirroring, or streaming per flow, and show the time of the last load in the report.", items: [mirroring, eventstream, pipeline], d: speed}
+  - {name: Response time, pillar: perf, ask: "How long may a report page or query take?", example: "95% of report pages load in under 5 seconds", how: "Use a star schema, maintain Delta tables, and measure percentiles instead of averages.", items: [directlake, semanticmodel, warehouse], d: bimode}
+  - {name: Growth, pillar: perf, ask: "How many users and how much data in two years?", example: "Three times the data and twice the users without a redesign", how: "Split the solution into parts that can move to their own capacity, and test with the expected volume.", items: [z-cap, lakehouse], d: capacity}
+  - {name: Data quality, pillar: ops, ask: "Which errors in the data must stop a load?", example: "No order without a customer, and less than 0.1% of rows rejected", how: "Check data on the way to silver. Materialized lake views can drop bad rows or stop, notebooks can run their own tests.", items: [mlv, notebook], d: transform}
+  - {name: Safe changes, pillar: ops, ask: "How often do you release, and who approves?", example: "Weekly release with review, and back to the last version within 1 hour", how: "Keep everything in Git, test before production, and redeploy the last good version when needed.", items: [z-git, z-iac], d: release}
+  - {name: Transparency in operations, pillar: ops, ask: "Who notices a problem first, you or the users?", example: "The team knows about a failed load within 15 minutes", how: "Collect logs, alert only on what needs action, and name who is on call.", items: [z-mon, activator, z-azmon], d: release}
+  - {name: Confidentiality, pillar: sec, ask: "Who must not see which data?", example: "HR data is visible to the HR team only", how: "Give access to groups with the lowest role that works, and add OneLake security for rows and columns.", items: [olsecurity, z-entra, purview], d: access}
+  - {name: Protection of connections, pillar: sec, ask: "How do sources and users connect?", example: "No passwords in code, and no public access to sensitive workspaces", how: "Use the workspace identity, Key Vault references, managed private endpoints, and private links where a rule demands it.", items: [z-kv, z-pl, gateway], d: network}
+  - {name: Cost limits, pillar: cost, ask: "What may the platform cost per month, and who pays?", example: "Within budget, with an alert at 80%", how: "Measure first, reserve later, pause development, and show each team its share.", items: [z-cost, z-cap], d: billing}
+  - {name: Openness, pillar: ops, ask: "Can other tools read the data, and could you move away?", example: "All gold tables can be read in an open format", how: "Store data as Delta in OneLake. Turn on OneLake availability for an eventhouse.", items: [lakehouse, warehouse, shortcut], d: store}
+
+governance:
+  - {name: Ownership, rule: "Every data product has a named owner in the business.", how: "Group workspaces into domains, name domain admins, and keep an owner and a description on every item.", proof: "List of domains, workspaces, and owners", limit: "A domain sorts data. It does not change who can access it.", items: [domains, catalog], learn: "https://learn.microsoft.com/fabric/governance/domains"}
+  - {name: Trusted data, rule: "Users can tell checked data from drafts.", how: "Use the badges Promoted, Certified, and Master data, and decide who may certify.", proof: "Criteria for certification and the list of certified items", limit: "An admin must turn on certification. A badge is a statement, not a technical check.", items: [domains, catalog], learn: "https://learn.microsoft.com/fabric/governance/endorsement-overview"}
+  - {name: Classification, rule: "Sensitive data is marked and keeps its mark.", how: "Apply sensitivity labels. They pass on to dependent items and stay on exports to Excel, PDF, and PowerPoint.", proof: "Label coverage in the OneLake catalog, Govern tab", limit: "Labels do not protect exports to CSV. Mandatory labels are enforced fully for Power BI items only.", items: [purview, catalog], learn: "https://learn.microsoft.com/fabric/governance/information-protection"}
+  - {name: Least privilege, rule: "People get only the access their work needs, through groups.", how: "Assign Entra groups to workspace roles, give consumers the Viewer role, and limit rows and columns with OneLake security.", proof: "Regular access review, signed by the owner", limit: "OneLake security does not restrict Admins, Members, and Contributors.", items: [z-entra, olsecurity], learn: "https://learn.microsoft.com/fabric/fundamentals/roles-workspaces"}
+  - {name: Loss prevention, rule: "Sensitive data such as card numbers does not spread unnoticed.", how: "Data loss prevention policies detect sensitive content, alert admins, and can restrict access to the item.", proof: "Alerts and how they were handled", limit: "Only supported item types are checked, and the check uses capacity.", items: [purview], learn: "https://learn.microsoft.com/purview/dlp-powerbi-get-started"}
+  - {name: Audit trail, rule: "You can show who did what with which item.", how: "Search the audit log in the Microsoft Purview portal, and export it for long-term storage.", proof: "Exported logs for the required period", limit: "Retention depends on your license and policy. Plan the export early.", items: [purview, z-sentinel], learn: "https://learn.microsoft.com/fabric/admin/track-user-activities"}
+  - {name: Origin of figures, rule: "A figure in a report can be traced back to its source.", how: "Use the lineage view and the impact analysis before each change.", proof: "Lineage view of the report", limit: "The view shows items of a workspace and external sources one step upstream. It does not explain the logic inside a notebook.", items: [lineage], learn: "https://learn.microsoft.com/fabric/governance/lineage"}
+  - {name: Data location, rule: "Data stays in the allowed countries.", how: "Create the capacity in an allowed region, and limit regions with Azure Policy.", proof: "List of capacities with their region", limit: "Some metadata stays in the home region of the tenant. External sharing and replication can move data to another region.", items: [z-policy, c-share], learn: "https://learn.microsoft.com/fabric/admin/service-admin-premium-multi-geo"}
+  - {name: Retention and deletion, rule: "Personal data is deleted on time and on request.", how: "Define a period per table, delete the rows, then run VACUUM to remove the old files.", proof: "Log of the deletion jobs", limit: "Deleted rows stay in older files until VACUUM runs, by default after 7 days. Soft delete can keep removed files for another 7 days.", items: [lakehouse, notebook], learn: "https://learn.microsoft.com/fabric/data-engineering/lakehouse-table-maintenance"}
+  - {name: Tenant rules, rule: "Central rules apply everywhere, and exceptions are deliberate.", how: "Review the tenant settings, turn off what you do not need, and delegate single settings to domains, capacities, or workspaces.", proof: "Documented settings, compared regularly", limit: "A delegated setting can be overridden by the local admin.", items: [catalog], learn: "https://learn.microsoft.com/fabric/admin/delegate-settings"}
+  - {name: Sharing with others, rule: "Data leaves the organization only with approval.", how: "Limit external data sharing to a small group, and review the active shares.", proof: "List of shares with approval and end date", limit: "You cannot control who sees the data in the other tenant, and your labels do not restrict access there.", items: [c-share, purview], learn: "https://learn.microsoft.com/fabric/governance/external-data-sharing-overview"}
+  - {name: Use of AI, rule: "Copilot and data agents use only approved data.", how: "Decide who may use Copilot, give agents few and well-described sources, and test their answers.", proof: "Approved sources and test questions per agent", limit: "Copilot sees what the user may see, so loose access rules show up at once. Processing can leave the region if an admin allows it.", items: [copilot, dataagent], learn: "https://learn.microsoft.com/fabric/fundamentals/copilot-privacy-security"}
+  - {name: Your own keys, rule: "The organization controls the encryption keys, if a rule demands it.", how: "Turn on customer-managed keys per workspace, with the key in Azure Key Vault.", proof: "Key rotation log", limit: "Only supported items can exist in such a workspace. Without the key, the data is unreadable.", items: [z-kv], learn: "https://learn.microsoft.com/fabric/security/workspace-customer-managed-keys"}
+  - {name: Order in workspaces, rule: "No uncontrolled growth of workspaces and copies.", how: "Let only a defined group create workspaces, use a naming rule and templates, and prefer shortcuts over copies.", proof: "Inventory of workspaces with owner and last use", limit: "Too strict rules slow teams down. Offer a quick way to request a workspace.", items: [z-iac, shortcut], learn: "https://learn.microsoft.com/azure/well-architected/microsoft-fabric/security#harden-workload-assets"}

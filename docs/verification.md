@@ -159,3 +159,12 @@ The pattern has its own tab. Differences to its diagram:
 | Eventhouse to silver lakehouse | Linked by a shortcut | In a note |
 | GitHub, Azure DevOps | Two icons | One tile, Git & deployment pipelines |
 | Purview | Next to Fabric | Under Govern & secure |
+
+## Design guide
+
+`app/design.yaml` holds the build order, 12 decisions with trade-offs, 13 quality requirements, and 14 governance requirements. It is the same for every architecture. Checked on January 1, 2027.
+
+- **From Microsoft:** the facts about products, such as limits, retention periods, and supported items. Every decision and every governance requirement links to its source.
+- **From this project:** the selection of decisions and requirements, the build order, the evidence, and the example targets. The targets are invented and marked as examples in the app.
+- **Tag "In this architecture":** set by the app from the scope of the open architecture, and only for the decisions on store and ingestion. For other decisions a shared component does not show which option the article chose.
+- **Purview data governance:** Unified Catalog and Data Map are being retired, with maintenance mode through November 12, 2027 ([Microsoft Learn](https://learn.microsoft.com/purview/unified-catalog-data-quality)). Analytics end-to-end still names them, so they stay on that map with a note under "Article vs. today". The design guide recommends the OneLake catalog instead.
