@@ -27,13 +27,25 @@ updates:
     article: "Build a Power BI report from the default dataset that Dataverse generates in the Fabric workspace."
     today: "Since September 5, 2025, Fabric no longer creates default semantic models for a lakehouse. The Dataverse documentation still describes the default dataset. Not tested. Plan to create the semantic model yourself."
     learn: https://learn.microsoft.com/fabric/data-warehouse/semantic-models
+  - items: [dataagent]
+    status: Outdated
+    title: The data agent is no longer a preview
+    article: "The diagram labels the component Data agent (preview)."
+    today: "The Fabric data agent is generally available. Single features, such as some integrations, can still be in preview."
+    learn: https://learn.microsoft.com/fabric/data-science/concept-data-agent
+  - items: [graphql, eventhouse]
+    status: Not supported
+    title: GraphQL on an eventhouse
+    article: "The diagram draws a line from the GraphQL API to the eventhouse."
+    today: "API for GraphQL supports warehouses, SQL databases, and the SQL analytics endpoints of lakehouses and mirrored databases, plus Azure SQL Database. An eventhouse is not on the list, so the map has no such arrow."
+    learn: https://learn.microsoft.com/fabric/data-engineering/api-graphql-overview#supported-data-sources
 
-scope: [mirroring, copyjob, pipeline, dataflow, shortcut, eventstream, dataagent, copilot, catalog, purview, lakehouse, warehouse, eventhouse, sqldb, notebook, datascience, kql, sqlendpoint, directlake, semanticmodel, graphql, modelendpoint, activator, rtdashboard, gateway, dataverse, eventhubs, c-pbi, c-teams, c-mcs, c-apps, c-share, z-entra, z-kv, z-iac, z-git, z-mon, z-cap, z-foundry, z-aml, z-dbx, z-adls, z-purview, z-policy, z-cost, z-azmon]
+scope: [mirroring, copyjob, pipeline, dataflow, shortcut, eventstream, dataagent, copilot, catalog, purview, lakehouse, warehouse, eventhouse, sqldb, notebook, datascience, kql, sqlendpoint, directlake, semanticmodel, graphql, modelendpoint, activator, rtdashboard, gateway, dataverse, eventhubs, iothub, kafka, c-pbi, c-teams, c-mcs, c-apps, c-share, z-entra, z-kv, z-iac, z-git, z-mon, z-cap, z-foundry, z-aml, z-dbx, z-adls, z-purview, z-policy, z-cost, z-azmon]
 
 sources:
   - group: Azure & external databases
     items:
-      - {id: e-azdb, name: Cloud databases, sub: "Azure SQL, Azure Databricks, Snowflake", icon: db, mode: [cdc, batch], interval: Near real time, ingest: [mirroring, copyjob, pipeline, dataflow], summary: "Mirrored into OneLake without ETL, or copied with pipelines and copy jobs."}
+      - {id: e-azdb, name: Cloud databases, sub: "Azure SQL, Cosmos DB, PostgreSQL, Databricks, Snowflake", icon: db, mode: [cdc, batch], interval: Near real time, ingest: [mirroring, copyjob, pipeline, dataflow], summary: "Mirrored into OneLake without ETL, or copied with pipelines and copy jobs."}
       - {id: e-onprem, name: On-premises databases, sub: SQL Server and others, icon: db, mode: [cdc, batch], interval: Near real time or scheduled, ingest: [mirroring, copyjob, pipeline, dataflow], via: [gateway], summary: "Reached through the on-premises data gateway."}
   - group: Business apps
     items:
@@ -41,18 +53,18 @@ sources:
   - group: Semi-structured & unstructured
     items:
       - {id: e-files, name: Files, sub: "CSV, JSON, XML, Parquet, PDF, images", icon: file, mode: [batch], interval: Scheduled or on file arrival, ingest: [copyjob, pipeline, dataflow, notebook], summary: "Loaded with copy jobs, pipelines, dataflows, notebooks, or file upload. Pipelines can start when new files arrive."}
-      - {id: e-cloudstore, name: Cloud storage, sub: "ADLS, Amazon S3, Google Cloud Storage", icon: layers, mode: [batch], interval: Always current, ingest: [shortcut], summary: "Zero-copy access through OneLake shortcuts."}
+      - {id: e-cloudstore, name: Cloud storage, sub: "ADLS, Blob, Amazon S3, Google Cloud Storage", icon: layers, mode: [batch], interval: Always current, ingest: [shortcut], summary: "Zero-copy access through OneLake shortcuts."}
   - group: Streaming
     items:
-      - {id: e-stream, name: Streams and events, sub: "IoT, apps, Event Hubs, Fabric events", icon: device, mode: [stream], interval: Continuous, ingest: [eventstream], via: [eventhubs], summary: "High-volume time series, plus workspace, OneLake, and job events."}
+      - {id: e-stream, name: Streams and events, sub: "IoT, apps, brokers, Fabric events", icon: device, mode: [stream], interval: Continuous, ingest: [eventstream], via: [eventhubs, iothub, kafka], summary: "High-volume time series, plus workspace, OneLake, and job events. The diagram also shows Amazon Kinesis, Google Cloud Pub/Sub, databases, and Azure Data Explorer as sources."}
 
 agents:
   - id: e-agent
     name: Ask your data
     type: Data agent
-    summary: A conversational interface over lakehouse, warehouse, and KQL data, usable from Copilot Studio and Foundry.
-    stages: [[lakehouse, warehouse, eventhouse], [dataagent], [c-mcs, z-foundry]]
-    links: [lakehouse > dataagent, warehouse > dataagent, eventhouse > dataagent, dataagent > c-mcs, dataagent > z-foundry]
+    summary: A conversational interface over the Fabric stores and semantic models, usable from Copilot Studio and Foundry.
+    stages: [[lakehouse, warehouse, sqldb, eventhouse, semanticmodel], [dataagent], [c-mcs, z-foundry]]
+    links: [lakehouse > dataagent, warehouse > dataagent, sqldb > dataagent, eventhouse > dataagent, semanticmodel > dataagent, dataagent > c-mcs, dataagent > z-foundry]
 
 use_cases:
   - id: e-db
@@ -79,7 +91,7 @@ use_cases:
     area: Streaming
     summary: Eventstream routes events to an eventhouse. KQL querysets explore them and drive dashboard tiles. Activator watches a tile and alerts by email or Teams.
     stages: [[e-stream], [eventstream], [eventhouse], [kql], [rtdashboard], [activator], [c-teams]]
-    links: [e-stream > eventhubs, eventhubs > eventstream, e-stream > eventstream, eventstream > eventhouse, eventhouse > kql, kql > rtdashboard, rtdashboard > activator, activator > c-teams]
+    links: [e-stream > eventhubs, eventhubs > eventstream, e-stream > iothub, iothub > eventstream, e-stream > kafka, kafka > eventstream, e-stream > eventstream, eventstream > eventhouse, eventhouse > kql, kql > rtdashboard, rtdashboard > activator, activator > c-teams]
   - id: e-ml
     name: Train and serve models
     area: Enrich
@@ -95,7 +107,7 @@ use_cases:
 
 notes:
   mirroring: "Replicates databases into OneLake in near real time with CDC, as Delta tables plus a SQL analytics endpoint."
-  shortcut: "Zero-copy access to ADLS, S3, Google Cloud Storage, Dataverse, and mirrored tables."
+  shortcut: "Zero-copy access to ADLS, Blob Storage, S3, Google Cloud Storage, Dataverse, and mirrored tables."
   lakehouse: "Medallion layers for structured, semi-structured, and unstructured data."
   warehouse: "Full T-SQL with stored procedures, views, and joins for structured analytics."
   sqldb: "Unifies transactional and analytical workloads on the Azure SQL engine."

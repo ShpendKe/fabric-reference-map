@@ -1,6 +1,6 @@
 # Verification against the articles
 
-Checked on 2026-12-31 against the text and the diagram descriptions (alt text) of the four Azure Architecture Center articles. The diagram images themselves could not be opened during this check, so a label that appears only in an image may be missing.
+Checked on 2026-12-31 against the text and the diagram descriptions (alt text) of the four Azure Architecture Center articles, and on 2027-01-01 against the diagram images. The section "Diagram images" lists what the images added.
 
 ## Greenfield lakehouse
 
@@ -84,11 +84,20 @@ Checked on 2026-12-31 against the text and the diagram descriptions (alt text) o
 |---|---|
 | Incremental load with watermarks | Metadata-driven ingestion framework. This sample uses DirectQuery |
 | Replicate SQL Server | Ingestion and data storage. The article names mirrored databases in OneLake, but no arrow from there to a warehouse |
-| Real-time CDC | Ingestion and data storage, eventstreams. The article names a SQL Server on a virtual machine. Event Hubs and IoT Hub from the diagram description. The eventhouse as destination of the CDC stream is an assumption |
-| Transform for BI | Transform the data. Dataflows write to the warehouse. The lakehouse as notebook target is an assumption, the article names no target |
+| Real-time CDC | Ingestion and data storage, eventstreams. The article names a SQL Server on a virtual machine. Event Hubs and IoT Hub from the diagram description. The diagram shows the relational source, the eventstream, and both destinations (eventhouse, and lakehouse or warehouse) |
+| Transform for BI | Transform the data. Dataflows write to the warehouse. The diagram pairs Spark notebooks with lakehouse workloads, and SQL scripts and dataflows with the T-SQL warehouse |
 | Share datasets | Serve phase in the diagram description |
-| Enrich with ML models | Enrich phase in the diagram description. The notebook between lakehouse and models is an assumption |
+| Enrich with ML models | Enrich phase in the diagram description. The diagram draws two-way arrows between Process and Enrich and between the store and Enrich. The notebook stands for the Process phase |
 | Data agents for business users | Serve phase in the diagram description |
+
+## Diagram images
+
+| Architecture | Added from the image | Left out or different in the map |
+|---|---|---|
+| Greenfield lakehouse | Arrow from eventhouse to Activator | Nothing |
+| Analytics end-to-end | IoT Hub and Kafka as stream sources, Cosmos DB and PostgreSQL as databases, Blob Storage, semantic model and SQL database as data agent sources | Amazon Kinesis, Google Cloud Pub/Sub, and Azure Data Explorer are named in the source text only. No arrow from eventhouse to GraphQL, because the product does not support it |
+| Data warehousing and analytics | Cosmos DB, PostgreSQL, and Databricks as mirroring sources, Dataverse shortcut, workspace monitoring, Cost Management | Kafka is not shown as a mirroring source, because it is not natively supported |
+| Enterprise BI | Azure data services as a source, eventstream to lakehouse, two-way enrichment, external data sharing, data agent to Foundry, Cost Management, Key Vault, Azure Monitor, Azure Policy, Defender for Cloud | The vector store for AI applications is named in a note, because the article does not name a product. An eventstream does not write to a warehouse directly, so the map shows the lakehouse |
 
 ## Main path, chooser, and article notes
 
@@ -112,6 +121,10 @@ These parts are additions of this project, checked on 2026-12-31.
 |---|---|
 | Default semantic model | Microsoft Learn: Power BI semantic models in Microsoft Fabric |
 | Direct Lake fallback | Microsoft Learn: How Direct Lake works, Integrate Direct Lake security |
+| License | Microsoft Learn: Microsoft Fabric concepts and licenses |
+| Data agent status | Microsoft Learn: Fabric data agent concepts |
+| GraphQL on an eventhouse | Microsoft Learn: API for GraphQL, supported data sources |
+| Kafka as a mirroring source | Microsoft Learn: Get started with mirroring, list of sources |
 | Direction of the incremental load | Metadata-driven ingestion framework. The article says that the steps summarize the tutorial and that this architecture copies to the warehouse instead |
 | Azure Policy | Data warehousing article, Components: Azure Policy applies only to the Fabric capacity |
 | Default dataset for Dataverse | Microsoft Learn: Power BI semantic models in Microsoft Fabric. The Dataverse documentation still describes the default dataset. Not tested |

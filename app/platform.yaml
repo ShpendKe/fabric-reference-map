@@ -153,6 +153,7 @@ cloud:
       - {id: z-entra, always: true, name: Microsoft Entra ID, sub: Identity, icon: person, wl: az, summary: Single identity and conditional access for every Fabric experience., learn: "https://learn.microsoft.com/fabric/security/security-overview"}
       - {id: z-kv, name: Azure Key Vault, sub: Credentials and secrets, icon: lock, wl: az, summary: Stores credentials and certificates for Fabric connections and gateways., learn: "https://learn.microsoft.com/fabric/data-factory/azure-key-vault-reference-configure"}
       - {id: z-policy, name: Azure Policy, sub: Capacity guardrails, icon: shield, wl: az, summary: "Enforces rules such as allowed regions, permitted SKUs, or required tags on the Fabric capacity, the one part of Fabric that is an Azure resource. Workspaces and items are governed in Fabric admin settings and Purview.", learn: "https://learn.microsoft.com/azure/governance/policy/overview"}
+      - {id: z-defender, name: Defender for Cloud, sub: Security posture and alerts, icon: shield, wl: az, summary: "Assesses the security posture of Azure resources and raises alerts for protected services.", learn: "https://learn.microsoft.com/azure/defender-for-cloud/defender-for-cloud-introduction"}
       - {id: z-pl, name: Private Link, sub: Network isolation, icon: lock, wl: az, summary: Tenant and workspace private links over the Microsoft backbone., learn: "https://learn.microsoft.com/fabric/security/security-private-links-overview"}
   - group: Operate
     items:

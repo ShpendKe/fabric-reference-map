@@ -34,15 +34,16 @@ updates:
     today: "The Fabric documentation does not describe this behavior. It describes querying the materialized lake view directly, like any other Delta table."
     learn: https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views/overview-materialized-lake-view
 
-scope: [pipeline, mirroring, copyjob, eventstream, gateway, eventhubs, iothub, dataagent, shortcut, olsecurity, purview, warehouse, lakehouse, eventhouse, notebook, dataflow, mlv, kql, semanticmodel, directlake, c-pbi, z-entra, z-git, z-mon, z-cap, z-foundry, z-aml, sqlendpoint, c-apps]
+scope: [pipeline, mirroring, copyjob, eventstream, gateway, eventhubs, iothub, dataagent, shortcut, olsecurity, purview, warehouse, lakehouse, eventhouse, notebook, dataflow, mlv, kql, semanticmodel, directlake, c-pbi, z-entra, z-git, z-mon, z-cap, z-foundry, z-aml, sqlendpoint, c-apps, c-share, z-cost, z-kv, z-azmon, z-policy, z-defender]
 
 sources:
-  - group: Data warehouse
+  - group: Databases
     items:
       - {id: b-sqldw, name: SQL Server data warehouse, sub: AdventureWorks sample, icon: db, mode: [batch, cdc], interval: Incremental, ingest: [pipeline, mirroring, copyjob, eventstream], summary: "A large on-premises data warehouse. The article simulates it with an Azure SQL database and the AdventureWorks sample."}
+      - {id: b-azdata, name: Azure data services, sub: "Cosmos DB, Dataverse, Azure SQL", icon: db, mode: [cdc], interval: Near real time, ingest: [mirroring, shortcut], summary: "The diagram connects these services to OneLake through shortcuts and mirrored databases."}
   - group: Streaming
     items:
-      - {id: b-streams, name: Data streams, sub: Devices and apps, icon: device, mode: [stream], interval: Continuous, ingest: [eventstream], via: [eventhubs, iothub], summary: "Events for real-time dashboards and alerting."}
+      - {id: b-streams, name: Data streams, sub: Devices and apps, icon: device, mode: [stream], interval: Continuous, ingest: [eventstream], via: [eventhubs, iothub], summary: "Events for real-time dashboards and alerting. In the diagram, unstructured and semi-structured data can also enter this hot path."}
 
 consumers_extra:
   group: Outputs in this article
@@ -56,14 +57,14 @@ consumers_extra:
       name: Shared datasets
       icon: share
       wl: ol
-      summary: Warehouse and lakehouse tables made available through OneLake shortcuts.
+      summary: Warehouse and lakehouse tables made available through OneLake shortcuts or external data sharing.
 agents:
   - id: b-agent
     name: Data agents for business users
     type: Data agent
-    summary: The Serve phase includes Fabric data agents next to Power BI. They answer business users on the stored data.
-    stages: [[warehouse, lakehouse], [dataagent], [b-users]]
-    links: [warehouse > dataagent, lakehouse > dataagent, dataagent > b-users]
+    summary: The Serve phase includes Fabric data agents next to Power BI. They answer business users on the stored data and feed agents in Microsoft Foundry.
+    stages: [[warehouse, lakehouse], [dataagent], [b-users, z-foundry]]
+    links: [warehouse > dataagent, lakehouse > dataagent, dataagent > b-users, dataagent > z-foundry]
 
 use_cases:
   - id: b-incr
@@ -75,15 +76,15 @@ use_cases:
   - id: b-repl
     name: Replicate SQL Server
     area: Ingestion
-    summary: Mirroring replicates SQL Server continuously into OneLake. Copy jobs handle batch and incremental copies without pipelines.
-    stages: [[b-sqldw], [mirroring, copyjob], [warehouse, lakehouse], [semanticmodel], [c-pbi]]
-    links: [b-sqldw > mirroring, b-sqldw > copyjob, copyjob > warehouse, copyjob > lakehouse, warehouse > semanticmodel, lakehouse > semanticmodel, semanticmodel > c-pbi]
+    summary: Mirroring replicates SQL Server continuously into OneLake. Copy jobs handle batch and incremental copies without pipelines. Other Azure data services connect through mirroring or shortcuts.
+    stages: [[b-sqldw, b-azdata], [mirroring, copyjob, shortcut], [warehouse, lakehouse], [semanticmodel], [c-pbi]]
+    links: [b-sqldw > mirroring, b-sqldw > copyjob, b-azdata > mirroring, b-azdata > shortcut, shortcut > lakehouse, copyjob > warehouse, copyjob > lakehouse, warehouse > semanticmodel, lakehouse > semanticmodel, semanticmodel > c-pbi]
   - id: b-rt
     name: Real-time CDC
     area: Ingestion
-    summary: Eventstream reads SQL Server change data capture for real-time dashboards and alerts.
-    stages: [[b-sqldw, b-streams], [eventstream], [eventhouse], [kql]]
-    links: [b-sqldw > eventstream, b-streams > eventhubs, b-streams > iothub, eventhubs > eventstream, iothub > eventstream, eventstream > eventhouse, eventhouse > kql]
+    summary: Eventstream reads SQL Server change data capture for real-time dashboards and alerts. Events go to an eventhouse, a lakehouse, or both.
+    stages: [[b-sqldw, b-streams], [eventstream], [eventhouse, lakehouse], [kql]]
+    links: [b-sqldw > eventstream, b-streams > eventhubs, b-streams > iothub, eventhubs > eventstream, iothub > eventstream, eventstream > eventhouse, eventstream > lakehouse, eventhouse > kql]
   - id: b-xform
     name: Transform for BI
     area: Transform
@@ -93,15 +94,15 @@ use_cases:
   - id: b-share
     name: Share datasets
     area: Serve
-    summary: OneLake shortcuts in the Serve phase make data available as shared datasets.
-    stages: [[warehouse, lakehouse], [shortcut], [b-shared]]
-    links: [warehouse > shortcut, lakehouse > shortcut, shortcut > b-shared]
+    summary: OneLake shortcuts share data inside the organization. External data sharing reaches other Fabric tenants.
+    stages: [[warehouse, lakehouse], [shortcut, c-share], [b-shared]]
+    links: [warehouse > shortcut, lakehouse > shortcut, shortcut > b-shared, warehouse > c-share, lakehouse > c-share, c-share > b-shared]
   - id: b-enrich
     name: Enrich with ML models
     area: Enrich
-    summary: After processing, some data goes to models in Microsoft Foundry and Azure Machine Learning.
-    stages: [[lakehouse], [notebook], [z-foundry, z-aml]]
-    links: [lakehouse > notebook, notebook > z-foundry, notebook > z-aml]
+    summary: Processed data goes to models in Microsoft Foundry and Azure Machine Learning, and their results come back. The diagram also connects the eventhouse directly.
+    stages: [[lakehouse, eventhouse], [notebook], [z-foundry, z-aml]]
+    links: [lakehouse <> notebook, notebook <> z-foundry, notebook <> z-aml, eventhouse <> z-foundry, eventhouse <> z-aml]
 
 notes:
   pipeline: "Metadata-driven framework that loads only changed rows per table using a watermark."
@@ -111,12 +112,14 @@ notes:
   mlv: "Precompute and store results so DirectQuery reports run faster."
   olsecurity: "Permissions inherit from workspace to item to folder."
   purview: "Sensitivity labels follow the data from source to business user."
-  shortcut: "Serve phase: makes data available as shared datasets."
-  z-foundry: "Enrich phase: some data goes to Foundry models."
-  z-aml: "Enrich phase: some data goes to Azure Machine Learning models."
+  shortcut: "Serve phase: makes data available as shared datasets. Ingest phase: connects Azure data services without a copy."
+  z-foundry: "Enrich phase: exchanges data with Foundry models. Serve phase: agents use the Fabric data agent."
+  z-aml: "Enrich phase: trains and runs custom models on the processed data."
   sqlendpoint: Runs ad-hoc queries and lets semantic models import or query the data directly.
   gateway: Fabric manages source connections under Manage connections and gateways. The article's sample source runs in Azure.
-  c-apps: The article's diagram lists applications as an output, without naming an interface.
+  c-apps: The diagram shows AI applications served by a vector store. The article does not name the product behind it.
+  c-share: 'Serve phase: shares curated datasets with external parties.'
+  z-defender: 'The diagram lists it as a platform service. The text does not describe its role.'
   eventhubs: 'Ingest phase: receives data streams.'
   iothub: 'Ingest phase: receives data streams from devices.'
   eventstream: 'Reads change data capture from SQL Server. The article names a SQL Server on a virtual machine for this option.'

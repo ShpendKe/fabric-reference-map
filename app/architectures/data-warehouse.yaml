@@ -13,17 +13,27 @@ main:
   path: w-load
   steps: [Collect, Ingest, Store and transform, Publish, Read, Use]
 
-scope: [copyjob, pipeline, dataflow, mirroring, openmirroring, shortcut, gateway, copilot, catalog, purview, domains, lineage, warehouse, lakehouse, sqlendpoint, semanticmodel, directlake, notebook, c-pbi, z-entra, z-kv, z-policy, z-git, z-cap, z-adls, adf, z-dbx, eventstream, eventhouse]
+# Places where the article and the current product documentation differ
+updates:
+  - items: [mirroring, openmirroring]
+    status: Imprecise
+    title: Kafka as a mirroring source
+    article: "The diagram shows Kafka next to the databases that are mirrored into OneLake."
+    today: "Kafka is not on the list of natively mirrored sources. Use open mirroring with your own or a partner connector, or read the topic with an eventstream."
+    learn: https://learn.microsoft.com/fabric/mirroring/get-started-with-mirroring#choose-between-the-catalog-and-other-modules
+
+scope: [copyjob, pipeline, dataflow, mirroring, openmirroring, shortcut, gateway, copilot, catalog, purview, domains, lineage, warehouse, lakehouse, sqlendpoint, semanticmodel, directlake, notebook, c-pbi, z-entra, z-kv, z-policy, z-git, z-mon, z-cost, z-cap, dataverse, z-adls, adf, z-dbx, eventstream, eventhouse]
 
 sources:
   - group: Operational
     items:
       - {id: w-azsql, name: Azure SQL Database, sub: Transactional data, icon: db, mode: [cdc, batch], interval: Near real time, ingest: [mirroring, pipeline], summary: "Ingested by pipelines or replicated through mirroring."}
+      - {id: w-dbs, name: Other mirrored databases, sub: "Cosmos DB, PostgreSQL, Databricks", icon: db, mode: [cdc], interval: Near real time, ingest: [mirroring], summary: "The diagram shows Azure Cosmos DB, Azure Database for PostgreSQL, and Azure Databricks as mirroring sources."}
       - {id: w-onprem, name: On-premises systems, sub: Databases and files, icon: db, mode: [batch], interval: Scheduled, ingest: [copyjob, pipeline], via: [gateway], summary: "Reached through the on-premises data gateway."}
-      - {id: w-other, name: Other databases, sub: Not natively mirrored, icon: db, mode: [cdc], interval: Near real time, ingest: [openmirroring], summary: "Open mirroring extends mirroring to sources that aren't natively supported."}
+      - {id: w-other, name: Other systems, sub: Not natively mirrored, icon: db, mode: [cdc], interval: Near real time, ingest: [openmirroring], summary: "Open mirroring extends mirroring to sources that aren't natively supported."}
   - group: Business apps
     items:
-      - {id: w-d365, name: Dynamics 365, sub: "HR, finance, procurement, inventory", icon: erp, mode: [batch], interval: Scheduled, ingest: [copyjob, pipeline, dataflow], summary: "ERP data for the incentive program analytics in the article."}
+      - {id: w-d365, name: Dynamics 365, sub: "HR, finance, procurement, inventory", icon: erp, mode: [batch], interval: Scheduled, ingest: [copyjob, pipeline, dataflow, shortcut], via: [dataverse], summary: "ERP data for the incentive program analytics in the article. The diagram also shows Dataverse as a shortcut source."}
   - group: Files & other clouds
     items:
       - {id: w-files, name: Files in Azure storage, sub: "CSV, JSON, Parquet in ADLS or Blob", icon: file, mode: [batch], interval: Scheduled or always current, ingest: [pipeline, shortcut, warehouse], summary: "Batch-loaded with COPY INTO or OPENROWSET straight into the warehouse, or exposed through shortcuts."}
@@ -42,14 +52,14 @@ use_cases:
     name: Join mirrored data
     area: Step 1, 3
     summary: Mirrored tables appear through a SQL analytics endpoint. The warehouse joins them with cross-database queries.
-    stages: [[w-azsql, w-other], [mirroring, openmirroring], [sqlendpoint], [warehouse], [semanticmodel], [c-pbi]]
-    links: [w-azsql > mirroring, w-other > openmirroring, mirroring > sqlendpoint, openmirroring > sqlendpoint, sqlendpoint > warehouse, warehouse > semanticmodel, semanticmodel > c-pbi]
+    stages: [[w-azsql, w-dbs, w-other], [mirroring, openmirroring], [sqlendpoint], [warehouse], [semanticmodel], [c-pbi]]
+    links: [w-azsql > mirroring, w-dbs > mirroring, w-other > openmirroring, mirroring > sqlendpoint, openmirroring > sqlendpoint, sqlendpoint > warehouse, warehouse > semanticmodel, semanticmodel > c-pbi]
   - id: w-short
     name: Query data in place
     area: Step 1
     summary: Shortcuts to external Delta tables sit in a lakehouse. The warehouse queries them through its SQL analytics endpoint.
-    stages: [[w-files, w-clouds], [shortcut], [lakehouse], [sqlendpoint], [warehouse]]
-    links: [w-files > shortcut, w-clouds > shortcut, shortcut > lakehouse, lakehouse > sqlendpoint, sqlendpoint > warehouse]
+    stages: [[w-files, w-clouds, w-d365], [shortcut], [lakehouse], [sqlendpoint], [warehouse]]
+    links: [w-files > shortcut, w-clouds > shortcut, w-d365 > dataverse, dataverse > shortcut, shortcut > lakehouse, lakehouse > sqlendpoint, sqlendpoint > warehouse]
   - id: w-gov
     name: Govern and discover
     area: Step 5
@@ -72,6 +82,9 @@ notes:
   eventhouse: 'Alternative: stores streaming events when you add Real-Time Intelligence. The architecture itself is batch-oriented.'
   lakehouse: "Holds the shortcuts to external Delta tables in the warehouse's workspace. Alternative: transform here with Spark instead of stored procedures."
   z-git: Azure DevOps and GitHub support version control and CI/CD.
+  z-mon: "The diagram lists workspace monitoring among the platform services."
+  z-cost: "The diagram lists Cost Management among the platform services."
+  dataverse: "The diagram shows Dataverse as a source for read-only shortcuts."
   z-kv: Secures credentials and secrets.
 
 # Considerations from the article, by Well-Architected pillar

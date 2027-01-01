@@ -27,6 +27,12 @@ updates:
     article: "Row-level security in the semantic model can trigger a fallback to DirectQuery."
     today: "The trigger is row-level security defined at the SQL analytics endpoint, and only for Direct Lake on SQL. Direct Lake on OneLake has no fallback."
     learn: https://learn.microsoft.com/fabric/fundamentals/direct-lake-how-it-works#directquery-fallback
+  - items: [z-cap]
+    status: Imprecise
+    title: Which license runs this architecture
+    article: "The diagram lists Fabric capacity, Premium capacity, or Premium Per User. The cost section also names the Premium Per User price."
+    today: "Premium Per User covers Power BI only. Lakehouses, notebooks, and eventstreams need a Fabric capacity (F SKU) or a trial. Existing Premium capacities (P SKU) also work, but Microsoft is retiring them."
+    learn: https://learn.microsoft.com/fabric/enterprise/licenses
 
 # Components the article uses. Everything else is dimmed.
 scope: [pipeline, dataflow, eventstream, rthub, lakehouse, notebook, datascience, warehouse, sqlendpoint, semanticmodel, directlake, eventhouse, kql, activator, rtdashboard, copilot, purview, c-pbi, c-excel, c-automate, c-apps, c-teams, z-entra, z-pl, z-cap, z-dbx, z-aml, eventhubs, kafka]
@@ -58,10 +64,10 @@ use_cases:
   - id: g-hot
     name: "Hot path: real-time analytics"
     area: Step 3, 4, 5
-    summary: An eventstream sends events to an eventhouse and optionally to bronze. KQL and dashboards read the eventhouse. Activator responds to conditions in the stream.
+    summary: An eventstream sends events to an eventhouse and optionally to bronze. KQL and dashboards read the eventhouse. Activator responds to conditions in the stream or the eventhouse.
     stages: [[g-iot], [eventstream], [eventhouse, lakehouse], [kql, rtdashboard, activator], [c-teams, c-automate]]
     medallion: ["bronze?"]
-    links: [g-iot > eventstream, eventstream > eventhouse, eventstream > lakehouse, eventhouse > kql, eventhouse > rtdashboard, eventstream > activator, activator > c-teams, activator > c-automate]
+    links: [g-iot > eventstream, eventstream > eventhouse, eventstream > lakehouse, eventhouse > kql, eventhouse > rtdashboard, eventstream > activator, eventhouse > activator, activator > c-teams, activator > c-automate]
   - id: g-ml
     name: Data science on the lakehouse
     area: Step 5
