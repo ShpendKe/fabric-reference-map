@@ -390,10 +390,12 @@ button.medal:hover { border-color: #0f8f7e; }
 .tile .upd { position: absolute; bottom: -5px; right: -4px; box-shadow: 0 0 0 2px var(--surface); }
 .upd-open { display: inline-flex; align-items: center; gap: 6px; }
 .legend .lg-alt { border: 1.5px dotted var(--muted); }
-.drawer .upd-box { border: 1px solid var(--upd); border-left-width: 4px; border-radius: 8px; padding: 8px 12px; margin: 10px 0; }
-.drawer .upd-box b { display: block; }
-.drawer .upd-box dl { grid-template-columns: 56px 1fr; margin: 6px 0; font-size: 13px; }
-.drawer .upd-st { color: var(--upd); font-size: 11px; font-weight: 700; }
+.upd-box { border: 1px solid var(--upd); border-left-width: 4px; border-radius: 8px; padding: 8px 12px; margin: 10px 0; }
+.upd-box b { display: block; margin-top: 6px; font-size: 15px; }
+.upd-box dt { color: var(--muted); font-weight: 600; }
+.upd-box dd { margin: 0; }
+.upd-box dl { display: grid; gap: 6px 12px; grid-template-columns: 56px 1fr; margin: 6px 0; font-size: 13px; }
+.upd-st { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--upd); color: var(--upd-ink); font-size: 11px; font-weight: 700; }
 .drawer .upd-links { margin-bottom: 18px; }
 
 /* Which one fits? */
@@ -685,9 +687,44 @@ button.medal:hover { border-color: #0f8f7e; }
 .drawer .dg-t p { margin: 3px 0; }
 @media (max-width: 760px) {
   .dg-nav { gap: 5px; }
-  .dg-nav button { padding: 7px 10px; font-size: 12.5px; }
+  .dg-nav button { padding: 7px 9px; font-size: 12px; }
 }
 @media (max-width: 480px) {
   .subnav { gap: 0 11px; }
   .subnav button { font-size: 12px; gap: 5px; }
 }
+
+/* Worked example */
+.ex-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin: 12px 0; font-size: 13.5px; }
+.ex-box h3 { margin: 0 0 8px; font-size: 16px; }
+.ex-box p { margin: 6px 0; }
+.ex-chain { list-style: none; margin: 0; padding: 0; }
+.ex-chain li { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); }
+.ex-chain li:first-child { border-top: 0; }
+.ex-in { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 10px 16px; margin: 10px 0 14px; }
+.ex-in label { display: flex; flex-direction: column; gap: 3px; font-weight: 600; font-size: 12.5px; }
+.ex-in small { font-weight: 400; color: var(--muted); font-size: 11.5px; }
+.ex-in input[type="number"], .ex-in select { font: inherit; font-size: 16px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-2); color: var(--text); width: 100%; }
+.ex-in .ex-chk { flex-direction: row; align-items: center; gap: 8px; }
+.ex-in .ex-chk input { width: 18px; height: 18px; flex: none; }
+.ex-calc { margin: 0; padding-left: 20px; }
+.ex-calc li { margin: 4px 0; }
+.ex-sku { display: flex; align-items: center; gap: 14px; background: var(--surface-2); border-radius: 8px; padding: 10px 14px; }
+.ex-sku b { font-size: 28px; color: var(--accent); }
+.ex-tab table { border-collapse: collapse; width: 100%; max-width: 620px; font-size: 13px; }
+.ex-tab caption { text-align: left; font-weight: 700; padding: 6px 0; }
+.ex-tab th, .ex-tab td { padding: 6px 8px; border-top: 1px solid var(--border); text-align: right; font-weight: 400; }
+.ex-tab th[scope="row"] { text-align: left; padding-left: 0; }
+.ex-tab thead th, .ex-tab tfoot * { font-weight: 700; }
+.ex-pick { margin: 4px 0 10px; }
+.envs { display: flex; gap: 12px; margin: 12px 0; }
+.cap { min-width: 0; border: 2px solid var(--accent); border-radius: 12px; padding: 8px 10px 10px; }
+.cap-t { display: block; font-size: 12px; color: var(--accent); margin-bottom: 8px; }
+.cap-e { display: flex; gap: 10px; }
+.env { flex: 1; min-width: 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px; font-size: 12.5px; }
+.env h4 { margin: 0 0 6px; font-size: 13.5px; }
+.env h4 i { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; background: var(--accent); color: var(--surface); font-style: normal; font-size: 11.5px; }
+.ws { display: flex; flex-wrap: wrap; gap: 5px; }
+.ws span { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; font-weight: 600; font-size: 12px; }
+.ex-src { margin: 0; padding-left: 18px; }
+@media (max-width: 760px) { .envs, .cap-e { flex-direction: column; } .ex-chain li { grid-template-columns: 1fr; gap: 0; } }

@@ -114,7 +114,7 @@ function readParams() {
   state.tab = ["waf", "design", "notes"].includes(p.get("tab")) ? p.get("tab") : "map";
   // Without "uc" the main path opens. "uc=none" shows the whole architecture.
   state.sel = p.get("uc");
-  state.part = ["steps", "decisions", "quality", "governance"].includes(p.get("part")) ? p.get("part") : "steps";
+  state.part = ["steps", "decisions", "quality", "governance", "example"].includes(p.get("part")) ? p.get("part") : "steps";
   // Highlighted Well-Architected pillar, none by default
   state.qs = (p.get("q") || "").split(",").filter(Boolean);
   const t = p.get("theme");
@@ -362,19 +362,20 @@ function wafPage() {
 }
 /* ---------- Design guide: build order, decisions, quality and governance requirements ---------- */
 const inScope = (id) => { const s = archScope(); return !!get(id) && (!s || s.has(id)); };
-const PARTS = [["steps", "Build order"], ["decisions", "Trade-offs"], ["quality", "Quality"], ["governance", "Governance"]];
+const PARTS = [["steps", "Steps"], ["decisions", "Trade-offs"], ["quality", "Quality"], ["governance", "Governance"], ["example", "Example"]];
 function designPage() {
   const D = state.design, part = state.part;
   const chips = (ids) => linkBtns((ids || []).filter((id) => get(id)));
   const dq = (id) => D.decisions.find((d) => d.id === id);
-  const copy = part === "steps" ? "" : `<button class="wa-map" data-copymd>Copy as a Markdown table</button>`;
+  const copy = part === "steps" || part === "example" ? "" : `<button class="wa-map" data-copymd>Copy as a Markdown table</button>`;
   const body = {
     steps: () => `<p class="lead">A possible order of work. Each step leads to the matching part of this guide.</p>
-      <ol class="dg-steps">${D.steps.map((s) => `<li><b>${esc(s.name)}</b><p>${esc(s.text)}</p><button data-part="${esc(s.to)}" ${s.d ? `data-dec="${esc(s.d)}"` : ""}>${esc(s.d ? dq(s.d).q : PARTS.find(([k]) => k === s.to)[1] + " requirements")} →</button></li>`).join("")}</ol>`,
+      <ol class="dg-steps">${D.steps.map((s) => `<li><b>${esc(s.name)}</b><p>${esc(s.text)}</p><button data-part="${esc(s.to)}" ${s.d ? `data-dec="${esc(s.d)}"` : ""}>${esc(s.l ? s.l : s.d ? dq(s.d).q : PARTS.find(([k]) => k === s.to)[1] + " requirements")} →</button></li>`).join("")}</ol>`,
     decisions: () => `<p class="lead">${D.decisions.length} decisions shape a Fabric platform. Every option gives you something and costs you something.</p>
       ${D.decisions.map((d) => `<details class="dg-d" id="dg-${esc(d.id)}"><summary><b>${esc(d.q)}</b><span>${d.options.map((o) => esc(o.name)).join(" · ")}</span></summary>
         <p><b>What decides it:</b> ${esc(d.decides)}</p>
         <div class="dg-o">${d.options.map((o) => optionHtml(d, o, chips)).join("")}</div><p class="q-src">${learnLink(d.learn)}</p></details>`).join("")}`,
+    example: () => examplePage(D, dq),
     quality: () => `<p class="lead">Agree on a number for each requirement before you build. The targets below are made-up examples. Replace them with your own.</p>
       <div class="dg-r">${D.quality.map((r) => { const p = state.waf.pillars.find((x) => x.id === r.pillar);
         return `<section style="--qc:${p.color}"><span class="dg-k">${esc(p.name)}</span><h3>${esc(r.name)}</h3><p>${esc(r.ask)}</p>
@@ -390,6 +391,81 @@ function designPage() {
     ${body}${copy ? `<p>${copy}</p>` : ""}
     <p class="from">The selection and the examples are suggestions of this project. The facts come from the linked Microsoft pages, checked on January 1, 2027. The guide is the same for every architecture. ${part === "decisions" ? `The tag "In this architecture" marks components that ${esc(state.arch.name)} uses.` : ""}</p>`;
 }
+/* Worked example: sizing and cost from a few measured numbers, then the environments */
+const SKUS = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192];
+// Direct Lake limits: [up to SKU, million rows per table, model size in GB (0 = no limit)]
+const DL = [[8, 300, 10], [16, 300, 20], [32, 300, 40], [64, 1500, 0], [128, 3000, 0], [256, 6000, 0], [512, 12000, 0], [8192, 24000, 0]];
+function exState() {
+  const X = state.design.example;
+  return (state.ex ||= { ...Object.fromEntries(X.inputs.map((i) => [i.id, i.value])), region: 0, od: false, split: "layer", cap: "prod" });
+}
+function sizing(x) {
+  const X = state.design.example, price = X.prices[x.region], month = 730;
+  const spark = (x.cores / 2) * x.hours;
+  const background = (x.other + (x.od ? 0 : spark)) / 24;
+  const load = background + x.peak, need = load / (X.target / 100);
+  const sku = SKUS.find((s) => s >= need);
+  const cost = (s) => {
+    const c = { sku: s, payg: s * price.cu * month, reserved: (s * price.year) / 12, pro: (x.authors + (s < 64 ? x.readers : 0)) * X.pro,
+      dev: X.dev.sku * price.cu * X.dev.hours, storage: x.tb * 1000 * price.gb, od: x.od ? spark * price.cu * (365 / 12) : 0 };
+    c.total = c.reserved + c.pro + c.dev + c.storage + c.od;
+    return c;
+  };
+  return { spark, background, load, need, sku, costs: sku ? [cost(sku), ...(sku < 64 ? [cost(64)] : [])] : [], dl: DL.find(([m]) => sku <= m) };
+}
+function sizingHtml() {
+  const X = state.design.example, x = exState(), r = sizing(x), n = (v, d = 0) => v.toLocaleString("en-US", { maximumFractionDigits: d });
+  if (!r.sku) return `<p class="dg-l">This load does not fit into one capacity. Split the solution into several capacities.</p>`;
+  const usd = (v) => `$${n(Math.round(v))}`;
+  const best = r.costs.reduce((a, b) => (b.total < a.total ? b : a));
+  const row = (t, k) => `<tr><th scope="row">${t}</th>${r.costs.map((c) => `<td>${usd(c[k])}</td>`).join("")}</tr>`;
+  return `<ol class="ex-calc">
+      <li><b>Background work:</b> ${x.od ? "" : `${n(x.cores)} vCores are ${n(x.cores / 2, 1)} CU, times ${n(x.hours, 1)} hours is ${n(r.spark)} CU hours of Spark. `}${x.od ? "" : "Plus "}${n(x.other)} CU hours ${x.od ? "of other work" : "of the rest"}. Fabric spreads them over 24 hours: <b>${n(r.background, 1)} CU</b>.</li>
+      <li><b>Reports and queries:</b> they are spread over minutes only, so the peak counts: <b>${n(x.peak)} CU</b>.</li>
+      <li><b>Headroom:</b> ${n(r.load, 1)} CU should fill about ${X.target}% of the capacity, so you need <b>${n(r.need, 1)} CU</b>.</li></ol>
+    <p class="ex-sku"><b>F${r.sku}</b><span>${n((r.load / r.sku) * 100)}% used at the peak<br>Direct Lake: up to ${n(r.dl[1])} million rows per table${r.dl[2] ? ` and ${r.dl[2]} GB per model` : ""}</span></p>
+    <div class="ex-tab"><table><caption>Cost per month in US dollars, ${esc(X.prices[x.region].region)}</caption>
+      <thead><tr><td></td>${r.costs.map((c) => `<th scope="col">F${c.sku}</th>`).join("")}</tr></thead><tbody>
+      ${row("Production, reserved for 1 year", "reserved")}${row("Power BI Pro licenses", "pro")}${row(`Development and test, F${X.dev.sku}, ${X.dev.hours} hours`, "dev")}${row("Storage in OneLake", "storage")}${x.od ? row("Spark on demand", "od") : ""}
+      </tbody><tfoot>${row("Total", "total")}</tfoot></table></div>
+    <p>${r.costs.length > 1 ? `Below F64, every reader needs a Pro license. From F64 on, only authors need one. With your numbers, <b>F${best.sku} costs less</b>.` : "From F64 on, readers need no Pro license."} Pay-as-you-go for production would be ${usd(r.costs[0].payg)} instead of ${usd(r.costs[0].reserved)}.</p>`;
+}
+function envHtml() {
+  const X = state.design.example, x = exState();
+  const ws = { one: ["Everything in one"], layer: ["Bronze", "Silver", "Gold and reports"], domain: ["Sales", "Finance", "Shared data"] }[x.split];
+  const env = (e, i) => `<section class="env"><h4><i>${i + 1}</i>${esc(e.name)}</h4><div class="ws">${ws.map((w) => `<span>${esc(w)}</span>`).join("")}</div>
+    <p>${esc(e.who)}</p><p>${esc(e.data)}</p></section>`;
+  const E = X.envs.map(env);
+  const groups = { shared: [["One capacity for everything", E]], prod: [["Small capacity, paused at night", E.slice(0, 2)], ["Production capacity", E.slice(2)]], each: X.envs.map((e, i) => [`${e.name} capacity`, [E[i]]]) }[x.cap];
+  const caps = groups.length, n = ws.length * 3;
+  const note = { shared: "Cheapest, but a test can slow down the reports.", prod: "Reports are protected from tests. Development and test share a small capacity.", each: "Strongest isolation, recommended by Microsoft for CI/CD projects. It is also the most expensive option." }[x.cap];
+  return `<div class="envs">${groups.map(([t, list]) => `<div class="cap" style="flex:${list.length}"><b class="cap-t">${esc(t)}</b><div class="cap-e">${list.join("")}</div></div>`).join("")}</div>
+    <p><b>${n} workspaces, ${caps} ${caps === 1 ? "capacity" : "capacities"}.</b> ${note} Releases move from 1 to 3, never by hand.</p>`;
+}
+function examplePage(D, dq) {
+  const X = D.example, x = exState();
+  const pick = (k, list) => `<div class="dg-nav ex-pick" role="group">${list.map(([v, t]) => `<button data-ex="${k}" data-v="${v}" aria-pressed="${x[k] === v}">${t}</button>`).join("")}</div>`;
+  return `<p class="lead">${esc(X.scenario)}</p>
+    <section class="ex-box"><h3>1. From requirements to decisions</h3><ul class="ex-chain">${X.chain.map((c) => `<li><span>${esc(c.need)}</span><button class="dg-go" data-part="decisions" data-dec="${esc(c.d)}">${esc(c.choice)}</button></li>`).join("")}</ul></section>
+    <section class="ex-box"><h3>2. Capacity size and cost</h3><p>Change the numbers. They are invented, so replace them with your own measurements.</p>
+      <div class="ex-in">${X.inputs.map((i) => `<label>${esc(i.label)}<input type="number" inputmode="decimal" min="0" max="${i.max}" data-exin="${esc(i.id)}" value="${x[i.id]}">${i.hint ? `<small>${esc(i.hint)}</small>` : ""}</label>`).join("")}
+        <label>Region<select data-exin="region">${X.prices.map((p, i) => `<option value="${i}" ${i === x.region ? "selected" : ""}>${esc(p.region)}</option>`).join("")}</select></label>
+        <label class="ex-chk"><input type="checkbox" data-exin="od" ${x.od ? "checked" : ""}>Pay for Spark on demand, outside the capacity</label></div>
+      <div id="ex-out" aria-live="polite">${sizingHtml()}</div>
+      <p class="from">A first estimate, not a quote. List prices from January 1, 2027, without tax. Not included: network, gateway servers, Purview licenses, replication, and discounts. A pause saves money only if little work is left to settle: Fabric bills the spread-out rest at once when you pause. Measure with one real flow, then decide.</p></section>
+    <section class="ex-box"><h3>3. Environments</h3>
+      <p>How do you split the workspaces?</p>${pick("split", [["one", "One"], ["layer", "Per layer"], ["domain", "Per domain"]])}
+      <p>Who gets a capacity?</p>${pick("cap", [["shared", "All share one"], ["prod", "Production apart"], ["each", "One each"]])}
+      <div id="ex-env">${envHtml()}</div><p>Used by all environments:</p><div class="links">${linkBtns(X.shared)}</div></section>
+    <section class="ex-box"><h3>Sources</h3><ul class="ex-src">${X.sources.map((s) => `<li>${learnLink(s.learn, s.name)}</li>`).join("")}</ul></section>`;
+}
+document.addEventListener("input", (e) => {
+  const k = e.target.dataset?.exin;
+  if (!k) return;
+  const x = exState();
+  x[k] = k === "od" ? e.target.checked : k === "region" ? Number(e.target.value) : Math.min(Number(e.target.max), Math.max(0, Number(e.target.value) || 0));
+  $("#ex-out").innerHTML = sizingHtml();
+});
 const optionHtml = (d, o, chips) => {
   const used = d.tag && o.items.some((id) => inScope(id));
   return `<section><h4>${esc(o.name)}${used ? "<em>In this architecture</em>" : ""}</h4>
@@ -780,6 +856,12 @@ document.addEventListener("click", (e) => {
   }
   if (b.dataset.view) { state.view = b.dataset.view; render(); return; }
   if (b.dataset.tabto) { closeDrawer(); setTab(b.dataset.tabto); return; }
+  if (b.dataset.ex) {
+    exState()[b.dataset.ex] = b.dataset.v;
+    b.parentElement.querySelectorAll("button").forEach((o) => o.setAttribute("aria-pressed", o === b));
+    $("#ex-env").innerHTML = envHtml();
+    return;
+  }
   if (b.dataset.part) { openPart(b.dataset.part, b.dataset.dec); return; }
   if ("copymd" in b.dataset) {
     navigator.clipboard.writeText(designMarkdown()).then(() => { b.textContent = "Copied"; }, () => { b.textContent = "Copy is blocked in this browser"; });

@@ -6,10 +6,10 @@ steps:
   - {name: Collect the requirements, text: "Agree on the quality targets and the governance rules with the business, security, and operations before you choose components.", to: quality}
   - {name: Find the critical flows, text: "Name the sources, the consumers, and how fresh the data must be for each flow. Start with one flow that matters.", to: decisions, d: speed}
   - {name: Choose store and ingestion, text: "Decide where the data lives and how it gets there.", to: decisions, d: store}
-  - {name: Plan workspaces and capacities, text: "Separate layers, environments, and teams. Decide who shares compute with whom.", to: decisions, d: workspaces}
+  - {name: Plan workspaces and capacities, text: "Separate layers, environments, and teams. Decide who shares compute with whom.", to: example, l: See the environments}
   - {name: Set up access and governance, text: "Define roles, labels, owners, and tenant settings before the first real data arrives.", to: governance}
   - {name: Set up deployment and monitoring, text: "Connect Git, define the release path, and turn on monitoring and budget alerts.", to: decisions, d: release}
-  - {name: Build one flow end to end, text: "Measure capacity use, freshness, and report speed with realistic data. Then choose the capacity size.", to: decisions, d: billing}
+  - {name: Build one flow end to end, text: "Measure capacity use, freshness, and report speed with realistic data. Then choose the capacity size.", to: example, l: Calculate size and cost}
   - {name: Test and hand over, text: "Test recovery, access, and load against the targets. Write down who runs the platform.", to: quality}
 
 decisions:
@@ -79,10 +79,11 @@ decisions:
   - id: billing
     q: How do you pay for compute?
     decides: "How steady the load is."
-    learn: https://learn.microsoft.com/fabric/data-engineering/autoscale-billing-for-spark-overview
+    learn: https://learn.microsoft.com/fabric/enterprise/on-demand-billing
     options:
       - {name: Pay-as-you-go, items: [z-cost], when: "You are still measuring, or can pause often.", plus: "Flexible, stop at any time", minus: "More expensive for a capacity that always runs"}
       - {name: Reservation, items: [z-cost], when: "The load is known and steady.", plus: "Lower price for one or three years", minus: "A commitment. Pausing no longer saves money"}
+      - {name: "On-demand, F0 (preview)", items: [z-cost], when: "You do not know your needs yet, or use Fabric rarely.", plus: "No fixed capacity, you pay per use with a spend limit", minus: "A higher rate for many workloads, for example three times for Power BI models"}
       - {name: On-demand billing for Spark, items: [notebook, z-cost], when: "Spark jobs are heavy but irregular.", plus: "Spark no longer competes with reports for the capacity", minus: "A separate bill that needs its own limit"}
   - id: network
     q: How closed must the network be?
@@ -146,3 +147,41 @@ governance:
   - {name: Use of AI, rule: "Copilot and data agents use only approved data.", how: "Decide who may use Copilot, give agents few and well-described sources, and test their answers.", proof: "Approved sources and test questions per agent", limit: "Copilot sees what the user may see, so loose access rules show up at once. Processing can leave the region if an admin allows it.", items: [copilot, dataagent], learn: "https://learn.microsoft.com/fabric/fundamentals/copilot-privacy-security"}
   - {name: Your own keys, rule: "The organization controls the encryption keys, if a rule demands it.", how: "Turn on customer-managed keys per workspace, with the key in Azure Key Vault.", proof: "Key rotation log", limit: "Only supported items can exist in such a workspace. Without the key, the data is unreadable.", items: [z-kv], learn: "https://learn.microsoft.com/fabric/security/workspace-customer-managed-keys"}
   - {name: Order in workspaces, rule: "No uncontrolled growth of workspaces and copies.", how: "Let only a defined group create workspaces, use a naming rule and templates, and prefer shortcuts over copies.", proof: "Inventory of workspaces with owner and last use", limit: "Too strict rules slow teams down. Offer a quick way to request a workspace.", items: [z-iac, shortcut], learn: "https://learn.microsoft.com/azure/well-architected/microsoft-fabric/security#harden-workload-assets"}
+
+# Worked example: an invented scenario, a sizing calculator, and the environments.
+# Prices: Azure Retail Prices API and the Power BI pricing page, US dollars without tax.
+example:
+  scenario: "A company wants daily sales reports from three source systems. 200 people read the reports, 10 people build them. Everything in this scenario is invented."
+  chain:
+    - {need: "Figures are ready at 7:00 every morning", choice: "Scheduled batch with pipelines and notebooks", d: speed}
+    - {need: "Raw data is visible to engineers only", choice: "One workspace per layer", d: workspaces}
+    - {need: "A test must not slow down reports", choice: "Production on its own capacity", d: capacity}
+    - {need: "Report pages load in under 5 seconds", choice: "Direct Lake on gold tables", d: bimode}
+    - {need: "Every release is tested and approved", choice: "Git with a build pipeline", d: release}
+  target: 70 # percent. Microsoft calls a peak of about 70% good and advises a larger size at about 95%
+  pro: 14 # US dollars per user and month, paid yearly
+  dev: {sku: 8, hours: 176} # 8 hours on 22 days
+  prices: # per CU hour, per CU and year reserved, per GB and month in OneLake (hot)
+    - {region: West Europe, cu: 0.22, year: 1146, gb: 0.024}
+    - {region: Switzerland North, cu: 0.23, year: 1198, gb: 0.0264}
+    - {region: East US, cu: 0.18, year: 938, gb: 0.026}
+  inputs:
+    - {id: cores, label: Spark vCores per run, value: 32, max: 4096}
+    - {id: hours, label: Spark hours per day, value: 6, max: 24}
+    - {id: other, label: "Other background work, CU hours per day", value: 48, max: 100000, hint: "Loads, refreshes, and warehouse jobs. Measure them in the Capacity Metrics app."}
+    - {id: peak, label: "Peak of reports and queries, CU", value: 12, max: 8000, hint: "Interactive use in the busiest minutes, also from the Capacity Metrics app."}
+    - {id: tb, label: "Data in OneLake, TB", value: 2, max: 10000}
+    - {id: readers, label: Report readers, value: 200, max: 100000}
+    - {id: authors, label: Report authors, value: 10, max: 10000}
+  sources:
+    - {name: How smoothing works, learn: "https://learn.microsoft.com/fabric/enterprise/throttling"}
+    - {name: Plan your capacity size, learn: "https://learn.microsoft.com/fabric/enterprise/plan-capacity"}
+    - {name: Licenses for readers, learn: "https://learn.microsoft.com/fabric/enterprise/licenses"}
+    - {name: Direct Lake limits, learn: "https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview"}
+    - {name: Deployment patterns, learn: "https://learn.microsoft.com/azure/architecture/data-guide/technology-choices/fabric-deployment-patterns"}
+    - {name: Separate environments, learn: "https://learn.microsoft.com/fabric/fundamentals/understand-best-practices-fabric-cicd"}
+  envs:
+    - {id: dev, name: Development, who: "Engineers build here as Contributors", data: "Test data without personal details"}
+    - {id: test, name: Test, who: "Releases arrive automatically, testers are Viewers", data: "Realistic volume, masked where needed"}
+    - {id: prod, name: Production, who: "Only the release identity makes changes, readers use the app", data: "Real data, private access where a rule demands it"}
+  shared: [z-git, z-entra, z-kv, z-mon, z-cap, catalog]

@@ -486,7 +486,7 @@ pillar_ids = {p.get("id") for p in waf.get("pillars") or []}
 
 def check_design(where: str, x, fields, items=True) -> None:
     require(where, x, fields)
-    extra = set(x) - set(fields) - {"items", "d", "learn", "options", "tag"}
+    extra = set(x) - set(fields) - {"items", "d", "learn", "options", "tag", "l"}
     if extra:
         err(where, f"unknown keys {sorted(extra)}, maybe a text with a comma needs quotes")
     for k in (x.get("items") or []) if items else []:
@@ -500,7 +500,7 @@ if len(set(decision_ids)) != len(decision_ids):
     err("design.yaml.decisions", "duplicate ids")
 for i, x in enumerate(as_list("design.yaml", design.get("steps"), "steps")):
     check_design(f"design.yaml.steps[{i}]", x, ["name", "text", "to"])
-    if x.get("to") not in ("decisions", "quality", "governance"):
+    if x.get("to") not in ("decisions", "quality", "governance", "example"):
         err(f"design.yaml.steps[{i}]", f"unknown target '{x.get('to')}'")
 for d in decisions:
     dw = f"design.yaml.decisions.{d.get('id')}"
@@ -513,6 +513,17 @@ for i, r in enumerate(as_list("design.yaml", design.get("quality"), "quality")):
         err(f"design.yaml.quality[{i}]", f"unknown pillar '{r.get('pillar')}'")
 for i, r in enumerate(as_list("design.yaml", design.get("governance"), "governance")):
     check_design(f"design.yaml.governance[{i}]", r, ["name", "rule", "how", "proof", "limit", "items", "learn"])
+
+ex = design.get("example") or {}
+require("design.yaml.example", ex, ["scenario", "chain", "target", "pro", "dev", "prices", "inputs", "sources", "envs", "shared"])
+for key, fields in (("chain", ["need", "choice", "d"]), ("prices", ["region", "cu", "year", "gb"]), ("sources", ["name", "learn"]), ("envs", ["id", "name", "who", "data"])):
+    for i, x in enumerate(as_list("design.yaml.example", ex.get(key), key)):
+        check_design(f"design.yaml.example.{key}[{i}]", x, fields)
+for i, x in enumerate(as_list("design.yaml.example", ex.get("inputs"), "inputs")):
+    require(f"design.yaml.example.inputs[{i}]", x, ["id", "label", "value", "max"])
+for k in ex.get("shared") or []:
+    if k not in known:
+        err("design.yaml.example.shared", f"unknown id '{k}'")
 
 # ---------- result ----------
 if errors:

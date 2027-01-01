@@ -168,3 +168,14 @@ The pattern has its own tab. Differences to its diagram:
 - **From this project:** the selection of decisions and requirements, the build order, the evidence, and the example targets. The targets are invented and marked as examples in the app.
 - **Tag "In this architecture":** set by the app from the scope of the open architecture, and only for the decisions on store and ingestion. For other decisions a shared component does not show which option the article chose.
 - **Purview data governance:** Unified Catalog and Data Map are being retired, with maintenance mode through November 12, 2027 ([Microsoft Learn](https://learn.microsoft.com/purview/unified-catalog-data-quality)). Analytics end-to-end still names them, so they stay on that map with a note under "Article vs. today". The design guide recommends the OneLake catalog instead.
+
+### Worked example
+
+The scenario and its numbers are invented. The calculation uses these facts:
+
+- One capacity unit (CU) is two Spark vCores ([Spark billing](https://learn.microsoft.com/fabric/data-engineering/billing-capacity-management-for-spark)).
+- Background work is spread over 24 hours, interactive work over 5 to 64 minutes ([throttling](https://learn.microsoft.com/fabric/enterprise/throttling)).
+- A peak of about 70% is fine, at about 95% Microsoft advises a larger size ([capacity planning guide](https://learn.microsoft.com/fabric/enterprise/capacity-planning-enterprise-managed-self-service-solutions)).
+- Readers need no Pro license from F64 on ([licenses](https://learn.microsoft.com/fabric/enterprise/licenses)).
+- Capacity and storage prices come from the Azure Retail Prices API, read on January 1, 2027. The Pro price of 14 US dollars comes from a copy of the Power BI pricing page from October 27, 2026. Prices are entered by hand in `app/design.yaml`, so check them from time to time.
+- The environment variants follow [Choose a Microsoft Fabric deployment pattern](https://learn.microsoft.com/azure/architecture/data-guide/technology-choices/fabric-deployment-patterns).
