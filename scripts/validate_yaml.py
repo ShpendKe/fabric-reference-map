@@ -353,6 +353,9 @@ for f in sorted((APP / "architectures").glob("*.y*ml")):
     for k in (a.get("notes") or {}):
         if k not in ids:
             err(f"{rel}.notes", f"unknown id '{k}'")
+    for k in a.get("waf_from") or {}:
+        if k not in (a.get("waf") or {}):
+            err(f"{rel}.waf_from", f"'{k}' has no notes in waf")
     for k, v in (a.get("waf") or {}).items():
         if k not in pillar_ids:
             err(f"{rel}.waf", f"unknown pillar '{k}'")
@@ -389,6 +392,9 @@ for i, p in enumerate(as_list("waf.yaml", waf.get("pillars"), "pillars")):
         if k not in any_ids:
             err(f"{pw}.items", f"unknown id '{k}'")
         require(f"{pw}.items.{k}", v, ["how"])
+        for c in as_list(f"{pw}.items.{k}", v.get("config"), "config"):
+            if not isinstance(c, str) or c[:1].islower():
+                err(f"{pw}.items.{k}.config", f"'{c}' starts in lowercase. Quote a text that contains commas")
 
 # ---------- details.yaml ----------
 details = load(APP / "details.yaml") or {}

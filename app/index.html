@@ -22,24 +22,20 @@
       </div>
     </div>
     <div class="controls">
-      <div class="seg" role="group" aria-label="View">
-        <button data-view="simple">Simplified</button>
-        <button data-view="detailed">Detailed</button>
-      </div>
-      <div class="seg" role="group" aria-label="Zoom">
-        <button data-zoom="-1" aria-label="Zoom out">−</button>
-        <button data-zoom="0" aria-label="Fit to width">Fit</button>
-        <button data-zoom="1" aria-label="Zoom in">+</button>
-      </div>
+      <button class="ch-open" data-chooser>Which one fits?</button>
+      <button class="text-btn" data-demos>Try it yourself</button>
       <button id="glossary" class="text-btn" aria-label="Open glossary">Glossary</button>
       <button id="theme" class="icon-btn" aria-label="Toggle theme" title="Toggle theme">◐</button>
     </div>
   </header>
 
   <nav class="refs" id="refs" aria-label="Reference architectures"></nav>
-  <div class="qbar" id="qbar" role="group" aria-label="Quality lens"></div>
-  <div class="pathbar" id="pathbar" aria-live="polite"></div>
+  <nav class="subnav" id="subnav" aria-label="Views of this architecture"></nav>
   </div>
+
+  <main id="page-info" class="info" hidden></main>
+  <main id="page-map">
+  <div class="pathbar" id="pathbar"></div>
 
   <div class="stage" id="stage">
     <div class="sizer" id="sizer">
@@ -47,8 +43,10 @@
     </div>
   </div>
 
+  <details class="legend-box"><summary>Colors and symbols</summary><div class="legend" id="legend"></div></details>
+  </main>
+
   <footer class="foot">
-    <div class="legend" id="legend"></div>
     <p>Unofficial community project, not affiliated with Microsoft. Features marked Preview can change.
       Product names are trademarks of their owners. <a href="https://github.com/ShpendKe/fabric-reference-map">Source on GitHub</a></p>
   </footer>

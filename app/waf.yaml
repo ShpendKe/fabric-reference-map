@@ -94,7 +94,7 @@ pillars:
         learn: https://learn.microsoft.com/fabric/security/security-conditional-access
       olsecurity:
         how: Grants access at item, folder, table, row, and column level so nobody sees more than needed.
-        config: [Define OneLake security roles for Viewer users, Remember that workspace admins, members, and contributors bypass these roles]
+        config: [Define OneLake security roles for Viewer users, "Remember that workspace admins, members, and contributors bypass these roles"]
         learn: https://learn.microsoft.com/fabric/onelake/security/get-started-security
       purview:
         how: Sensitivity labels follow the data from source to report. DLP and audit detect misuse.
@@ -175,7 +175,7 @@ pillars:
         learn: https://learn.microsoft.com/fabric/data-engineering/delta-optimization-and-v-order
       warehouse:
         how: Each query consumes capacity unit seconds on the shared capacity.
-        config: [Optimize T-SQL, data types, and star schemas, Remember that pausing cancels running queries and does not stop storage charges]
+        config: ["Optimize T-SQL, data types, and star schemas", Remember that pausing cancels running queries and does not stop storage charges]
         learn: https://learn.microsoft.com/azure/architecture/example-scenario/data/data-warehouse
       directlake:
         how: Recommended for larger datasets to reduce load on the capacity.
@@ -212,11 +212,11 @@ pillars:
         learn: https://learn.microsoft.com/fabric/cicd/cicd-overview
       z-iac:
         how: Defines capacities, workspaces, and items as code, which prevents configuration drift.
-        config: [Layer templates from subscription to capacity to workspace to items, Parameterize SKUs, endpoints, roles, and refresh schedules, Treat Git as the source of truth to detect drift]
+        config: [Layer templates from subscription to capacity to workspace to items, "Parameterize SKUs, endpoints, roles, and refresh schedules", Treat Git as the source of truth to detect drift]
         learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/operational-excellence
       z-mon:
         how: Stores logs and metrics of supported items in an eventhouse inside the workspace.
-        config: [Focus alerts on failures, retries, and long runtimes, Restrict access to the monitoring eventhouse because logs can contain sensitive values]
+        config: ["Focus alerts on failures, retries, and long runtimes", Restrict access to the monitoring eventhouse because logs can contain sensitive values]
         learn: https://learn.microsoft.com/fabric/data-factory/workspace-monitoring
       z-cap:
         how: Shows capacity health, throttling, autoscale behavior, and storage use.
@@ -265,7 +265,7 @@ pillars:
         learn: https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview
       semanticmodel:
         how: Large models and inefficient queries can exhaust memory and slow the whole capacity.
-        config: [Use incremental refresh, query folding, and aggregation tables]
+        config: ["Use incremental refresh, query folding, and aggregation tables"]
         learn: https://learn.microsoft.com/power-bi/connect-data/incremental-refresh-overview
       warehouse:
         how: Isolates read and write activity, but all workloads share the capacity.

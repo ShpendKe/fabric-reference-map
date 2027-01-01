@@ -2,7 +2,7 @@
 
 Interactive map of the four Microsoft Fabric reference architectures from the Azure Architecture Center. Pick an architecture, select a path, and follow the data from the source systems through OneLake to reports, agents, and alerts.
 
-This is an unofficial community project. It has the same layout as [fabric-reference-architecture](https://github.com/ShpendKe/fabric-reference-architecture), but shows only Microsoft reference architectures, without industry examples.
+This is an unofficial community project. It shows only Microsoft reference architectures, without industry examples.
 
 | Architecture | Color | Article |
 |---|---|---|
@@ -13,21 +13,24 @@ This is an unofficial community project. It has the same layout as [fabric-refer
 
 ## How to read it
 
-1. **Start with the main path.** Each architecture opens on one path with numbered steps. The rest is dimmed. Select another path, or **Show all** for the whole architecture. The articles do not rank their paths, so the choice of the main path is a decision of this project.
-2. **Not sure which architecture?** Open **Which one fits?**. The reasons come from the scenario, use case, and alternatives sections of the articles. Some pointers to another architecture are suggestions of this project.
-3. **Article vs. today.** An exclamation mark shows where an article is outdated, contradicts itself, is easy to misread, or could not be confirmed in the current Microsoft documentation (checked on December 31, 2026).
+Each architecture has three views: **Map**, **Well-Architected**, and **Article vs. today**.
+
+1. **Start with the main path.** The map opens on one data flow with numbered steps and shows only what this path uses. Select another data flow, an AI agent, or **Whole architecture**. **All of Fabric** adds the other components, dimmed. The articles do not rank their paths, so the choice of the main path is a decision of this project.
+2. **Well-Architected** lists what the article says about each of the five pillars, and which pillars it does not cover. General Fabric guidance is kept apart from the article. **Show on the map** marks the components that support a pillar.
+3. **Article vs. today** shows where an article is outdated, contradicts itself, is easy to misread, or could not be confirmed in the current Microsoft documentation (checked on December 31, 2026, and January 1, 2027). An exclamation mark on a component points to such a note.
 4. **Walk me through** explains the selected path step by step, with a drawing of what comes before and after each step.
-5. **Try it yourself** opens six small interactive examples, such as copy vs. shortcut vs. mirroring, or how Power BI reads data. The same examples are in the details of the matching components. They are simplified and use made-up data.
-6. **Select a component** for its details. "How it works" shows a drawing that changes with each step.
+5. **Select a component** for its details in four tabs: overview, how it works, Well-Architected, and facts and tips.
+6. **Which one fits?** helps you choose an architecture. The reasons come from the scenario, use case, and alternatives sections of the articles. Some pointers to another architecture are suggestions of this project.
+7. **Try it yourself** opens six small interactive examples, such as copy vs. shortcut vs. mirroring, or how Power BI reads data. They are simplified and use made-up data.
 
 On a phone, the map becomes one column without arrows. A selected path shows only its own components with their step numbers.
 
 ## What the map shows
 
-- **Only components from the articles.** A component is on the map when at least one of the four articles names it. Components the selected article does not name are dimmed. Four operations topics (infrastructure as code, Git and deployment pipelines, workspace monitoring, capacity metrics) show as recommended by this project, with a dashed border, instead.
+- **Only components from the articles.** A component is on the map when at least one of the four articles names it. Components the selected article does not name are hidden, or dimmed under **All of Fabric**. Four operations topics (infrastructure as code, Git and deployment pipelines, workspace monitoring, capacity metrics) show as recommended by this project, with a dashed border, instead.
 - **Only connections from the articles.** Every arrow is listed one by one in the YAML. Where an article names two components but not the connection, the arrow is an assumption and marked as one in the verification document. A double-headed arrow means that a tool reads from the store and writes back.
 - **Alternatives** from an article are in scope, have a dotted border, and their details say "Alternative" or "Optional".
-- **The role filter, the quality lens, the component explanations, the drawings, and the interactive examples** are additions of this project. They are not part of the articles.
+- **The role filter, the general Well-Architected guidance for Fabric, the component explanations, the drawings, and the interactive examples** are additions of this project. They are not part of the articles.
 
 [docs/verification.md](docs/verification.md) lists where each component and path appears in its article.
 
@@ -57,9 +60,10 @@ Drawings live in `app/visuals.yaml`. Each one needs as many steps as the `how` l
 | Parameter | Values | Default |
 |---|---|---|
 | `ref` | `greenfield-lakehouse`, `analytics-end-to-end`, `data-warehouse`, `enterprise-bi` | First entry |
-| `view` | `simple`, `detailed` | `detailed` |
+| `tab` | `map`, `waf`, `notes` | `map` |
+| `view` | `simple` (only what is used), `detailed` (all of Fabric) | `simple` |
 | `uc` | A path or team `id`, or `none` for the whole architecture | Main path |
-| `q` | Quality lens pillars, comma-separated: `rel`, `sec`, `cost`, `ops`, `perf`, or `none` | all |
+| `q` | Pillar marked on the map: `rel`, `sec`, `cost`, `ops`, or `perf` | none |
 | `theme` | `light`, `dark` | system setting |
 
 ## Add a reference architecture

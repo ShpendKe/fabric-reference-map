@@ -2,7 +2,9 @@
    platform.yaml holds the shared platform, teams, consumers, and cloud services.
    architectures/<ref>.yaml holds sources, agents, paths, arrows, and notes of one reference architecture. */
 
-const CANVAS_W = 1760;
+// A selected path in the reduced view needs less room, so it can be shown larger
+const CANVAS_FULL = 1760, CANVAS_PATH = 1500;
+const canvasW = () => (state.view === "simple" && selected() ? CANVAS_PATH : CANVAS_FULL);
 // Phones get one column at full size without arrows. Keep the query in sync with styles.css.
 const PHONE = matchMedia("(max-width: 700px), (max-height: 500px) and (pointer: coarse)");
 
@@ -65,7 +67,7 @@ const ICONS = {
 const icon = (name, cls = "") =>
   `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ICONS.app}</svg>`;
 
-const state = { manifest: [], plat: null, explain: {}, details: {}, waf: {}, chooser: {}, qs: [], arch: null, ref: null, view: "detailed", sel: null, zoom: 0, index: new Map(), back: false, glossaryQ: "", visuals: { scenes: {}, demos: [] }, tour: null };
+const state = { manifest: [], plat: null, explain: {}, details: {}, waf: {}, chooser: {}, qs: [], arch: null, ref: null, view: "simple", tab: "map", dtab: "over", sel: null, zoom: 0, index: new Map(), back: false, glossaryQ: "", visuals: { scenes: {}, demos: [] }, tour: null };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -108,22 +110,22 @@ const isAlternative = (id) => /^(Alternative|Optional):/.test(state.arch.notes?.
 function readParams() {
   const p = new URLSearchParams(location.search);
   state.ref = p.get("ref") || state.manifest[0].id;
-  state.view = p.get("view") === "simple" ? "simple" : "detailed";
+  state.view = p.get("view") === "detailed" ? "detailed" : "simple";
+  state.tab = ["waf", "notes"].includes(p.get("tab")) ? p.get("tab") : "map";
   // Without "uc" the main path opens. "uc=none" shows the whole architecture.
   state.sel = p.get("uc");
-  // Quality lens: every pillar is on by default. "q=none" turns all off, "q=rel,sec" keeps a subset.
-  const q = p.get("q");
-  state.qs = q === null ? null : q === "none" ? [] : q.split(",").filter(Boolean);
+  // Highlighted Well-Architected pillar, none by default
+  state.qs = (p.get("q") || "").split(",").filter(Boolean);
   const t = p.get("theme");
   if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
 }
 function writeParams() {
   const p = new URLSearchParams();
   p.set("ref", state.ref);
-  p.set("view", state.view);
+  if (state.tab !== "map") p.set("tab", state.tab);
+  if (state.view !== "simple") p.set("view", state.view);
   if (state.sel !== mainPath()) p.set("uc", state.sel || "none");
-  const allQ = (state.waf?.pillars || []).length;
-  if (state.qs.length < allQ) p.set("q", state.qs.length ? state.qs.join(",") : "none");
+  if (state.qs.length) p.set("q", state.qs.join(","));
   const t = document.documentElement.dataset.theme;
   if (t) p.set("theme", t);
   history.replaceState(null, "", `?${p}`);
@@ -166,20 +168,6 @@ function renderPlatform() {
   </section>`;
 }
 
-function renderUseCases() {
-  const card = (u, agent) => `<button class="uc-card ${u.id === mainPath() ? "main" : ""} ${agent ? "agent" : ""} ${state.sel === u.id ? "on" : ""}" data-uc="${esc(u.id)}">
-    <span class="ar">${esc(agent ? u.type : u.area)}${u.id === mainPath() ? '<em class="start">Start here</em>' : ""}</span><span class="nm">${esc(u.name)}</span><span class="sm">${esc(u.summary)}</span></button>`;
-  const a = state.arch;
-  // Three separate topics: a filter by role, the data flows of the article, and the AI agents that use the stored data
-  const teams = `<div class="team-row"><span class="team-lbl">Show for a role</span>${state.plat.teams.map((g) =>
-    `<span class="team-grp"><span class="team-g">${esc(g.group)}</span>${g.items.map((t) =>
-      `<button class="team-chip ${state.sel === t.id ? "on" : ""}" data-team="${esc(t.id)}" title="${esc(t.summary || "")}" aria-pressed="${state.sel === t.id}">${esc(t.name)}</button>`).join("")}</span>`).join("")}</div>`;
-  return `<div class="top ${a.agents.length ? "" : "no-agents"}">${teams}
-    ${panel("p-uc", "Data flows", "flow", `<div class="uc-grid">${a.use_cases.map((u) => card(u, false)).join("")}</div>`, "The paths data takes from source to use. Select one to follow it.")}
-    ${a.agents.length ? panel("p-agents", "AI agents", "agent", `<div class="uc-grid">${a.agents.map((u) => card(u, true)).join("")}</div>`, "Answer questions on the stored data") : ""}
-  </div>`;
-}
-
 function render() {
   const P = state.plat, A = state.arch;
   const cons = A.consumers_extra ? P.consumers.concat([A.consumers_extra]) : P.consumers;
@@ -188,7 +176,6 @@ function render() {
       ${panel("p-sources", "Sources", "db", groups(A.sources), A.name)}
       ${panel("p-ext", "External ingestion", "plug", groups(P.external_ingestion), "Outside Fabric")}
     </div>`,
-    renderUseCases(),
     renderPlatform(),
     panel("p-cons", "Consumers", "share", groups(cons, "one"), "Where the results are used"),
     panel("p-cloud", "Azure & integrations", "cloud", `<div class="tiles three" style="gap:14px">${P.cloud.map((g) =>
@@ -199,10 +186,11 @@ function render() {
     </defs><g id="wire-g"></g></svg>`,
   ];
   const canvas = $("#canvas");
-  canvas.className = `canvas ${state.view === "simple" ? "simple" : ""}`;
+  canvas.className = `canvas ${state.view === "simple" || PHONE.matches ? "simple" : ""}`;
   canvas.innerHTML = html.join("");
-  document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === state.view));
   renderLegend();
+  renderSubnav();
+  renderInfo();
   applyFocus();
   fit();
   writeParams();
@@ -278,13 +266,9 @@ function applyFocus() {
   });
   canvas.querySelector(".xc-band")?.classList.toggle("on", !!u?.stages);
   canvas.querySelector(".p-cloud")?.classList.toggle("xc-on", !!u?.stages);
-  canvas.querySelectorAll(".uc-card").forEach((el) => {
-    el.classList.toggle("on", el.dataset.uc === state.sel);
-    el.classList.toggle("rel", !!u?.uses && !!get(el.dataset.uc)?.item.stages.flat().some((x) => u.uses.includes(x)));
-  });
-  canvas.querySelectorAll(".team-chip").forEach((el) => { el.classList.toggle("on", el.dataset.team === state.sel); el.setAttribute("aria-pressed", el.dataset.team === state.sel); });
-  // Quality lens: components that contribute to a selected Well-Architected pillar get one dot per pillar
+  // A selected Well-Architected pillar marks the components that support it
   const qs = pillars();
+  canvas.classList.toggle("lens", qs.length > 0);
   canvas.querySelectorAll(".tile").forEach((el) => {
     el.querySelector(".qdots")?.remove();
     const hits = qs.filter((p) => p.items?.[el.dataset.id]);
@@ -293,33 +277,80 @@ function applyFocus() {
     el.style.setProperty("--qc", hits.length === 1 ? hits[0].color : "var(--accent)");
     el.insertAdjacentHTML("beforeend", `<span class="qdots" aria-hidden="true">${hits.map((p) => `<i style="background:${p.color}" title="${esc(p.name)}"></i>`).join("")}</span>`);
   });
-  renderQbar();
   renderPathbar(u);
 }
-const cap = (x) => x[0].toUpperCase() + x.slice(1);
-const medLabel = (list) => list.map((x) => x.endsWith("?") ? `${cap(x.slice(0, -1))} (optional)` : cap(x)).join(" → ");
+/* ---------- Above the map: pick a data flow or an agent, then see what it does ---------- */
 function renderPathbar(u) {
-  const bar = $("#pathbar");
-  const qs = pillars();
-  const src = state.arch.source;
-  const notes = qs.reduce((n, p) => n + (state.arch.waf?.[p.id]?.length || 0), 0);
-  const upd = (state.arch.updates || []).length;
-  const main = mainPath();
-  // The same row for every selection: source article, notes on it, and quality details
-  const meta = `<span class="meta">${src ? `<a class="based-on" href="${esc(src.url)}" target="_blank" rel="noopener">Based on: ${esc(src.title)} ↗</a>` : ""}
-    ${upd ? `<button class="q-open upd-open" data-updates><i>!</i>Article vs. today · ${upd}</button>` : ""}
-    ${qs.length ? `<button class="q-open" data-quality>Quality details${notes ? ` · ${notes} ${notes === 1 ? "note" : "notes"}` : ""}</button>` : ""}</span>`;
-  if (!u) {
-    bar.innerHTML = `<span class="lead">${esc(state.arch.description)}</span>${main ? `<button class="clear" data-uc="${esc(main)}">Show main path</button>` : ""}${meta}`;
-    return;
-  }
-  if (u.uses) {
-    bar.innerHTML = `<span class="uc-name">${esc(u.name)} work with:</span><span class="step">${u.uses.filter((id) => get(id)).map((id) => `<button class="pill" data-open="${esc(id)}">${esc(get(id).item.name)}</button>`).join("")}</span><button class="clear" data-uc="">Show all</button>${u.summary ? `<span class="brk"></span><span class="uc-sum">${esc(u.summary)} Paths they take part in stay bright.</span>` : ""}${meta}`;
-    return;
-  }
-  const labels = u.id === main ? state.arch.main.steps || [] : [];
-  const steps = u.stages.map((s, i) => `<span class="step"><span class="stepno">${i + 1}</span>${labels[i] ? `<b>${esc(labels[i])}</b>` : ""}${s.map((id) => `<button class="pill" data-open="${esc(id)}">${esc(get(id)?.item.name || id)}</button>`).join("")}${s.some((id) => ONELAKE.includes(id)) ? '<span class="ol-tag">in OneLake</span>' : ""}${s.includes("lakehouse") && u.medallion ? `<span class="ol-tag">${esc(medLabel(u.medallion))}</span>` : ""}</span>`);
-  bar.innerHTML = `<span class="uc-name">${u.id === main ? "Main path · " : ""}${esc(u.name)}:</span><span class="flow-steps">${steps.join('<span class="arrow">→</span>')}</span><button class="walk" data-tour="0">▶ Walk me through</button><button class="clear" data-uc="">Show all</button>${u.summary ? `<span class="brk"></span><span class="uc-sum">${esc(u.summary)}</span>` : ""}${meta}`;
+  const a = state.arch, main = mainPath(), qs = pillars();
+  const chip = (x) => `<button class="uc-chip ${x.id === main ? "main" : ""}" data-uc="${esc(x.id)}" aria-pressed="${state.sel === x.id}">${esc(x.name)}${x.id === main ? "<em>Start here</em>" : ""}</button>`;
+  const row = (cls, ic, title, list, extra = "") => list.length ? `<div class="pick-row ${cls}"><span class="pick-l">${icon(ic)}${title}</span><div class="chips-row">${list.map(chip).join("")}${extra}</div></div>` : "";
+  const title = !u ? a.name : u.uses ? `What ${u.name.toLowerCase().replace(/^bi /, "BI ")} work with` : u.name;
+  const layers = u?.medallion ? u.medallion.map((x) => cap(x.replace("?", "")) + (x.endsWith("?") ? " (optional)" : "")).join(" → ") : "";
+  const hits = qs.length ? [...document.querySelectorAll("#canvas .tile.qhit")].filter((t) => u ? t.classList.contains("on") : !t.classList.contains("oos")).length : 0;
+  const opt = (v, label, on) => `<option value="${esc(v)}" ${on ? "selected" : ""}>${esc(label)}</option>`;
+  $("#pathbar").innerHTML = `
+    ${row("p-flows", "flow", "Data flows", a.use_cases, `<button class="uc-chip clear" data-uc="" aria-pressed="${!u}">Whole architecture</button>`)}
+    ${row("p-agents", "agent", "AI agents", a.agents)}
+    <div class="now"><div class="now-t"><h2>${esc(title)}</h2><p>${esc(u ? u.summary : a.description)}${layers ? ` <span class="layers">Layers: ${esc(layers)}</span>` : ""}</p>
+      ${qs.length ? `<p class="lens-line" style="--qc:${qs[0].color}"><i></i>${esc(qs.map((q) => q.name).join(", "))}: ${hits} marked ${hits === 1 ? "component supports" : "components support"} it${u ? " here" : ""}. <button data-tabto="waf">Read the notes</button></p>` : ""}</div>
+      ${u?.stages ? '<button class="walk" data-tour="0">▶ Walk me through</button>' : ""}</div>
+    <div class="tools"><span class="seg view" role="group" aria-label="View">
+        <button data-view="simple" aria-pressed="${state.view === "simple"}" title="Show only what is used">Only what is used</button><button data-view="detailed" aria-pressed="${state.view === "detailed"}" title="Show the other components dimmed">All of Fabric</button></span>
+      <label class="sel">Role <select data-pick="team">${opt("", "Any", !u?.uses)}${state.plat.teams.map((g) => `<optgroup label="${esc(g.group)}">${g.items.map((t) => opt(t.id, t.name, state.sel === t.id)).join("")}</optgroup>`).join("")}</select></label>
+      <label class="sel">Pillar <select data-pick="pillar">${opt("", "None", !qs.length)}${state.waf.pillars.map((p) => opt(p.id, p.name, qs[0]?.id === p.id)).join("")}</select></label>
+      <span class="seg zoom" role="group" aria-label="Zoom"><button data-zoom="-1" aria-label="Zoom out">−</button><button data-zoom="0" aria-label="Fit to width">Fit</button><button data-zoom="1" aria-label="Zoom in">+</button></span></div>`;
+}
+const cap = (x) => x[0].toUpperCase() + x.slice(1);
+
+/* ---------- Three views per architecture: map, Well-Architected, article vs. today ---------- */
+function renderSubnav() {
+  const a = state.arch, upd = (a.updates || []).length;
+  const tab = (id, label) => `<button data-tabto="${id}" aria-pressed="${state.tab === id}">${label}</button>`;
+  $("#subnav").innerHTML = tab("map", "Map")
+    + tab("waf", `Well-Architected<span class="dots5" aria-hidden="true">${state.waf.pillars.map((p) => `<i class="${a.waf?.[p.id]?.length ? "" : "no"}" style="--qc:${p.color}"></i>`).join("")}</span>`)
+    + (upd ? tab("notes", `Article vs. today<b class="cnt">${upd}</b>`) : "")
+    + (a.source ? `<a class="based-on" href="${esc(a.source.url)}" target="_blank" rel="noopener" title="${esc(a.source.title)}">Microsoft article ↗</a>` : "");
+}
+function setTab(tab) {
+  state.tab = tab === "notes" && !(state.arch.updates || []).length ? "map" : tab;
+  renderSubnav();
+  renderInfo();
+  writeParams();
+  if (state.tab === "map") fit();
+}
+function renderInfo() {
+  if (state.tab === "notes" && !(state.arch.updates || []).length) state.tab = "map";
+  const onMap = state.tab === "map";
+  $("#page-map").hidden = !onMap;
+  $("#page-info").hidden = onMap;
+  $("#page-info").innerHTML = state.tab === "waf" ? wafPage() : state.tab === "notes" ? notesPage() : "";
+}
+function wafPage() {
+  const a = state.arch, scope = archScope();
+  const has = (p) => a.waf?.[p.id] || [];
+  const covered = state.waf.pillars.filter((p) => has(p).length && !a.waf_from?.[p.id]).length;
+  const other = state.waf.pillars.filter((p) => a.waf_from?.[p.id]).map((p) => p.name);
+  return `<h2>Well-Architected pillars in ${esc(a.name)}</h2>
+    <p class="lead">${covered === 5 ? "The article has notes on all five pillars." : `The article has sections on ${covered} of the five pillars${other.length ? ` and mentions ${other.join(" and ")} in other places` : ""}.`} The points below are a summary in our words.</p>
+    <nav class="wa-nav" aria-label="Pillars">${state.waf.pillars.map((p) => `<button data-jump="wa-${p.id}" class="${has(p).length ? "" : "no"}" style="--qc:${p.color}"><i></i>${esc(p.short)}<span>${has(p).length ? `${has(p).length} ${has(p).length === 1 ? "point" : "points"}` : "not covered"}</span></button>`).join("")}</nav>
+    ${state.waf.pillars.map((p) => {
+      const notes = has(p);
+      const comps = Object.keys(p.items || {}).filter((id) => get(id) && (!scope || scope.has(id) || get(id).item.always));
+      return `<section class="wa-row" id="wa-${p.id}" style="--qc:${p.color}"><div class="wa-h"><h3>${esc(p.name)}</h3><p>${esc(p.summary)}</p>
+        <button class="wa-map" data-qmap="${esc(p.id)}">Show on the map</button></div>
+      <div class="wa-b">${notes.length ? `<h4>From the article</h4><ul>${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>${a.waf_from?.[p.id] ? `<p class="from">${esc(a.waf_from[p.id])}</p>` : ""}`
+        : `<p class="none">The article has no section on this pillar. Open the general Fabric guidance instead.</p>`}
+        <details><summary>General Fabric guidance</summary><p class="from">Not from this article. Based on the Well-Architected Framework: ${learnLink(p.learn, `${p.name} for Fabric`)}</p>
+          ${(p.platform || []).map((x) => `<div class="wa-g"><b>${esc(x.area)}</b><p>${esc(x.text)} ${learnLink(x.learn)}</p></div>`).join("")}
+          ${p.tradeoffs?.length ? `<div class="wa-g"><b>Tradeoffs</b><ul>${p.tradeoffs.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""}</details>
+        <details><summary>Components that support it (${comps.length})</summary><div class="links">${comps.map((id) => `<button data-open="${esc(id)}" data-dtab="waf">${esc(get(id).item.name)}</button>`).join("")}</div></details></div></section>`;
+    }).join("")}`;
+}
+function notesPage() {
+  const a = state.arch;
+  return `<h2>Article vs. today</h2><p class="lead">Where the ${esc(a.name)} article is outdated, contradicts itself, is easy to misread, or could not be confirmed in the current documentation.</p>
+    <div class="upd-grid">${a.updates.map((x) => `<div>${updateHtml(x)}<div class="links">${linkBtns(x.items)}</div></div>`).join("")}</div>
+    <p class="from">Notes of this community project, checked on December 31, 2026, and January 1, 2027. Not a statement by Microsoft.</p>`;
 }
 
 /* ---------- Wires ---------- */
@@ -341,12 +372,12 @@ function drawWires() {
   const src = R($(".p-sources")), ext = R($(".p-ext")), plat = R($("#p-plat")),
     cons = R($(".p-cons")), cloud = R($(".p-cloud"));
   const ySrc = Math.min(src.y + src.h / 2, plat.y + plat.h - 40);
-  line(src.x + src.w + 2, ySrc, plat.x - 4, ySrc);
+  if (src.w) line(src.x + src.w + 2, ySrc, plat.x - 4, ySrc);
   const yExt = Math.max(Math.min(ext.y + ext.h / 2, plat.y + plat.h - 30), plat.y + 30);
-  if (ext.y < plat.y + plat.h) line(ext.x + ext.w + 2, yExt, plat.x - 4, yExt);
+  if (ext.w && ext.y < plat.y + plat.h) line(ext.x + ext.w + 2, yExt, plat.x - 4, yExt);
   const yC = Math.min(cons.y + cons.h / 2, plat.y + plat.h - 40);
-  line(plat.x + plat.w + 2, yC, cons.x - 4, yC);
-  line(plat.x + plat.w * 0.5, plat.y + plat.h + 3, plat.x + plat.w * 0.5, cloud.y - 4, true);
+  if (cons.w) line(plat.x + plat.w + 2, yC, cons.x - 4, yC);
+  if (cloud.w) line(plat.x + plat.w * 0.5, plat.y + plat.h + 3, plat.x + plat.w * 0.5, cloud.y - 4, true);
   // Phase arrows: ingest to store, store and process both ways, then serve
   const ph = ["ingest", "store", "process", "serve"].map((k) => canvas.querySelector(`.sec.${k}`)).map((e) => e && R(e));
   if (ph.every(Boolean)) {
@@ -429,21 +460,23 @@ function drawWires() {
 function currentScale() {
   if (PHONE.matches) return 1;
   const avail = $("#stage").clientWidth - 40;
-  const fitScale = Math.min(1, avail / CANVAS_W);
+  const fitScale = Math.min(1, avail / canvasW());
   return Math.max(0.3, Math.min(1.6, fitScale * Math.pow(1.2, state.zoom)));
 }
 function fit() {
+  if (state.tab !== "map") return;
   const canvas = $("#canvas"), sizer = $("#sizer");
   const s = currentScale();
   if (PHONE.matches) {
-    canvas.style.transform = sizer.style.width = sizer.style.height = "";
+    canvas.style.width = canvas.style.transform = sizer.style.width = sizer.style.height = "";
     drawWires();
     return;
   }
+  canvas.style.width = `${canvasW()}px`;
   canvas.style.transform = `scale(${s})`;
-  sizer.style.width = `${CANVAS_W * s}px`;
+  sizer.style.width = `${canvasW() * s}px`;
   sizer.style.height = `${canvas.offsetHeight * s}px`;
-  requestAnimationFrame(drawWires);
+  drawWires();
 }
 
 /* ---------- Drawer ---------- */
@@ -452,6 +485,7 @@ function openDrawer(html, color) {
   $("#drawer-body").innerHTML = html;
   d.style.setProperty("--wc", color || "var(--muted)");
   d.classList.add("open");
+  d.scrollTop = 0;
   setDocked(true);
   d.setAttribute("aria-hidden", "false");
   $("#close").focus({ preventScroll: true });
@@ -496,70 +530,36 @@ function showItem(id) {
   const wl = it.wl ? state.plat.workloads[it.wl]?.name : "";
   const x = state.explain.items?.[id] || {};
   const flow = x.in || x.out ? `<div class="io">${x.in ? `<span class="io-box">${esc(x.in)}</span><span class="io-arrow">→</span>` : ""}<span class="io-box me">${esc(it.name)}</span>${x.out ? `<span class="io-arrow">→</span><span class="io-box">${esc(x.out)}</span>` : ""}</div>` : "";
-  const tabs = [];
-  if (x.example) tabs.push(["Example", `<p>${esc(x.example)}</p>`]);
-  if (x.code) tabs.push(["Code", `<div class="code"><span class="lang">${esc(x.code.lang)}</span><pre><code>${esc(x.code.text.trimEnd())}</code></pre><button class="copy" data-copy>Copy</button></div>`]);
-  if (note) tabs.push([`In ${state.arch.name}`, `<p>${esc(note)}</p>`]);
-  if (it.summary && x.plain) tabs.push(["Details", `<p>${esc(it.summary)}</p>`]);
-  const tabHtml = tabs.length ? `<div class="tabs" role="tablist">${tabs.map(([t], i) => `<button role="tab" data-tab="${i}" aria-selected="${i === 0}">${esc(t)}</button>`).join("")}</div>
-    ${tabs.map(([, h], i) => `<div class="tabp" data-p="${i}" ${i ? "hidden" : ""}>${h}</div>`).join("")}` : "";
   const deep = detailHtml(id, it, wl);
   const teams = teamsUsing(id);
   const teamHtml = teams.length ? `<h4>Used by</h4><div class="links">${teams.map((t) => `<button data-team="${esc(t.id)}">${esc(t.name)}</button>`).join("")}</div>` : "";
+  const code = x.code ? `<h4>Code</h4><div class="code"><span class="lang">${esc(x.code.lang)}</span><pre><code>${esc(x.code.text.trimEnd())}</code></pre><button class="copy" data-copy>Copy</button></div>` : "";
+  // One topic per tab. The first tab answers: what is it, what does it do here, and when do I use it?
+  const tabs = [
+    ["over", "Overview", `${scopeNote(id)}${note ? `<div class="here"><b>In ${esc(state.arch.name)}</b><p>${esc(note)}</p></div>` : ""}${updatesFor(id).map(updateHtml).join("")}${flow}${x.example ? `<h4>Example</h4><p>${esc(x.example)}</p>` : ""}${deep.use}${ucHtml}${learn}`],
+    ["how", "How it works", `${deep.how}${demosFor(id)}${id === "lakehouse" ? '<div class="links"><button data-medal="0">See Bronze, Silver, and Gold with an example</button></div>' : ""}${code}`],
+    ["waf", "Well-Architected", qualityHtml(id)],
+    ["facts", "Facts & tips", `${deep.facts}${deep.tips}${it.summary && x.plain && deep.facts ? `<h4>More details</h4><p>${esc(it.summary)}</p>` : ""}${teamHtml}`],
+  ].filter(([, , h]) => h.trim());
+  const at = tabs.some(([k]) => k === state.dtab) ? state.dtab : "over";
   openDrawer(`${back}<span class="kicker">${esc(wl || e.group)}</span><h3>${esc(it.name)}${pv}</h3>
-    ${x.plain ? `<p class="plain">${esc(x.plain)}</p>` : it.summary ? `<p class="plain">${esc(it.summary)}</p>` : ""}
-    ${scopeNote(id)}${updatesFor(id).map(updateHtml).join("")}${flow}${deep.how}${demosFor(id)}${id === "lakehouse" ? '<div class="links"><button data-medal="0">See Bronze, Silver, and Gold with an example</button></div>' : ""}${deep.rest}${qualityHtml(id)}${tabHtml ? `<h4>Examples & context</h4>${tabHtml}` : ""}${teamHtml}${ucHtml}${learn}`, it.wl ? wlColor(it.wl) : "var(--p-teams)");
+    <p class="plain">${esc(x.plain || it.summary || "")}</p>
+    ${tabs.length > 1 ? `<div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${k === at}">${t}</button>`).join("")}</div>` : ""}
+    ${tabs.map(([k, , h]) => `<div class="tabp" data-p="${k}" ${k === at ? "" : "hidden"}>${h}</div>`).join("")}`, it.wl ? wlColor(it.wl) : "var(--p-teams)");
 }
 // Selected pillars, always in framework order
 const pillars = () => (state.waf.pillars || []).filter((p) => state.qs.includes(p.id));
-function renderQbar() {
-  const all = state.waf.pillars || [];
-  $("#qbar").innerHTML = all.length ? `<span class="q-label">Quality lens</span>${all.map((p) =>
-    `<button class="q-chip" data-qp="${esc(p.id)}" aria-pressed="${state.qs.includes(p.id)}" style="--qc:${p.color}" title="${esc(p.name)}"><i></i>${esc(p.short || p.name)}</button>`).join("")}
-    ${state.qs.length < all.length ? `<button class="q-clear" data-qp="*">All</button>` : ""}${state.qs.length ? `<button class="q-clear" data-qp="">None</button>` : ""}
-    <span class="q-hint">Dots on a component show the Well-Architected pillars it supports</span>` : "";
-}
 const learnLink = (url, label = "Microsoft Learn") => url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>` : "";
-// How a component supports each Well-Architected pillar. The active lens comes first.
+// How a component supports each Well-Architected pillar
 function qualityHtml(id) {
-  // With pillars selected, show only those. Without a selection, show every pillar.
-  const list = (state.qs.length ? pillars() : state.waf.pillars || []).filter((p) => p.items?.[id]);
-  if (!list.length) return "";
-  return `<h4>Quality · Well-Architected</h4>${list.map((p) => {
+  return (state.waf.pillars || []).filter((p) => p.items?.[id]).map((p) => {
     const x = p.items[id];
     return `<div class="q-item" style="--qc:${p.color}"><b>${esc(p.name)}</b><p>${esc(x.how)}</p>
-      ${x.config?.length ? `<ul>${x.config.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}${x.learn ? `<p class="q-src">${learnLink(x.learn)}</p>` : ""}</div>`;
-  }).join("")}`;
-}
-function showQuality() {
-  const qs = pillars();
-  if (!qs.length) return;
-  state.back = false;
-  const a = state.arch;
-  const block = (q) => {
-    const notes = a.waf?.[q.id] || [];
-    const comps = Object.keys(q.items || {}).filter((id) => get(id));
-    return `<section class="q-pillar" style="--qc:${q.color}"><h3 class="q-h">${esc(q.name)}</h3><p class="plain">${esc(q.summary)}</p>
-    ${notes.length ? `<h4>In ${esc(a.name)}</h4><ul class="q-notes">${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>${a.source ? `<p class="q-src">From the article: ${learnLink(a.source.url, a.source.title)}</p>` : ""}` : ""}
-    <h4>Components that contribute</h4><div class="links">${linkBtns(comps)}</div>
-    <h4>Platform settings</h4>${(q.platform || []).map((x) => `<div class="q-item"><b>${esc(x.area)}</b><p>${esc(x.text)}</p>${x.learn ? `<p class="q-src">${learnLink(x.learn)}</p>` : ""}</div>`).join("")}
-    ${q.tradeoffs?.length ? `<h4>Tradeoffs</h4><ul class="q-notes trade">${q.tradeoffs.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
-    <p class="q-src">${learnLink(q.learn, `Well-Architected: ${q.name} for Fabric`)}</p></section>`;
-  };
-  openDrawer(`<span class="kicker">Quality lens · Well-Architected</span>${qs.length > 1 ? `<h3>${qs.length} pillars</h3>` : ""}${qs.map(block).join("")}`, qs[0].color);
+      ${x.config?.length ? `<p class="q-do">What to do</p><ul>${x.config.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}${x.learn ? `<p class="q-src">${learnLink(x.learn)}</p>` : ""}</div>`;
+  }).join("");
 }
 const updateHtml = (x) => `<section class="upd-box"><span class="upd-st">${esc(x.status)}</span><b>${esc(x.title)}</b>
   <dl><dt>Article</dt><dd>${esc(x.article)}</dd><dt>Today</dt><dd>${esc(x.today)}</dd></dl><p class="q-src">${learnLink(x.learn)}</p></section>`;
-function showUpdates() {
-  state.back = false;
-  state.openId = null;
-  endTour();
-  const a = state.arch;
-  openDrawer(`<span class="kicker">${esc(a.name)}</span><h3>Article vs. today</h3>
-    <p class="plain">Where the article is outdated, contradicts itself, is easy to misread, or could not be confirmed in the current documentation.</p>
-    ${a.updates.map((x) => `${updateHtml(x)}<div class="links upd-links">${linkBtns(x.items)}</div>`).join("")}
-    <p class="hint-line">Notes of this community project, checked on December 31, 2026. Not a statement by Microsoft.</p>`, "var(--accent)");
-}
 function showChooser() {
   state.back = false;
   state.openId = null;
@@ -583,7 +583,7 @@ function scopeNote(id) {
 // Deeper sections from details.yaml: fact sheet, how it works, when to use, tips and pitfalls.
 function detailHtml(id, it, wl) {
   const d = state.details?.[id];
-  if (!d) return { how: "", rest: "" };
+  if (!d) return { how: "", use: "", facts: "", tips: "" };
   const facts = Object.entries(d.facts || {});
   const rows = [];
   if (wl) rows.push(["Workload", wl]);
@@ -606,7 +606,7 @@ function detailHtml(id, it, wl) {
     ${(d.tips || []).map((t) => `<li class="tip"><span class="tag">Tip</span>${esc(t)}</li>`).join("")}
     ${(d.traps || []).map((t) => `<li class="trap"><span class="tag">Watch out</span>${esc(t)}</li>`).join("")}
   </ul></section>` : "";
-  return { how: howHtml, rest: factHtml + useHtml + tipHtml };
+  return { how: howHtml, use: useHtml, facts: factHtml, tips: tipHtml };
 }
 function goStep(st, to) {
   const n = st.querySelectorAll("[data-sp]").length;
@@ -693,9 +693,10 @@ function flash(id) {
 /* ---------- Events ---------- */
 function select(id) {
   if (state.tour !== null) closeDrawer();
+  if (state.tab !== "map") setTab("map");
   state.sel = id || null;
   applyFocus();
-  drawWires();
+  fit();
   writeParams();
 }
 document.addEventListener("click", (e) => {
@@ -709,26 +710,15 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (b.dataset.view) { state.view = b.dataset.view; render(); return; }
-  if ("quality" in b.dataset) { showQuality(); return; }
-  if ("updates" in b.dataset) { showUpdates(); return; }
+  if (b.dataset.tabto) { closeDrawer(); setTab(b.dataset.tabto); return; }
+  if (b.dataset.jump) { document.getElementById(b.dataset.jump)?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" }); return; }
+  if (b.dataset.qmap) { closeDrawer(); state.qs = [b.dataset.qmap]; select(null); scrollTo(0, 0); return; }
   if ("chooser" in b.dataset) { showChooser(); return; }
   if ("demos" in b.dataset) { showDemos(); return; }
   if (b.dataset.demoOpen) { showDemo(b.dataset.demoOpen); return; }
   if (b.dataset.act) { runDemo(b, b.dataset.val); return; }
   if (b.dataset.tour !== undefined) { showTour(Number(b.dataset.tour)); return; }
   if ("play" in b.dataset) { const run = !playing; stopPlay(); if (run) playSteps(b.closest(".stepper"), b); return; }
-  if ("qp" in b.dataset) {
-    const id = b.dataset.qp;
-    state.qs = id === "*" ? (state.waf.pillars || []).map((p) => p.id) : !id ? [] : state.qs.includes(id) ? state.qs.filter((x) => x !== id) : state.qs.concat(id);
-    applyFocus();
-    writeParams();
-    // Keep an open details panel in sync with the selected pillars
-    if ($("#drawer").classList.contains("open")) {
-      if ($("#drawer-body .q-pillar")) state.qs.length ? showQuality() : closeDrawer();
-      else if (state.openId && $("#drawer-body .q-item, #drawer-body h3")) showItem(state.openId);
-    }
-    return;
-  }
   if (b.dataset.zoom !== undefined) {
     const z = Number(b.dataset.zoom);
     state.zoom = z === 0 ? 0 : state.zoom + z;
@@ -746,6 +736,7 @@ document.addEventListener("click", (e) => {
   if (b.id === "glossary" || "glossary" in b.dataset) { showGlossary(); return; }
   if (b.dataset.tab !== undefined) {
     const d = b.closest(".drawer");
+    state.dtab = b.dataset.tab;
     d.querySelectorAll("[data-tab]").forEach((t) => t.setAttribute("aria-selected", t === b));
     d.querySelectorAll(".tabp").forEach((p) => (p.hidden = p.dataset.p !== b.dataset.tab));
     return;
@@ -784,6 +775,7 @@ document.addEventListener("click", (e) => {
   }
   if (b.dataset.open) {
     state.back = !!b.dataset.back || (state.back && !!b.closest(".drawer"));
+    if (b.dataset.dtab) state.dtab = b.dataset.dtab;
     showItem(b.dataset.open);
     flash(b.dataset.open);
     return;
@@ -794,13 +786,24 @@ document.addEventListener("click", (e) => {
     showItem(id);
   }
 });
+// Role and pillar lists above the map
+document.addEventListener("change", (e) => {
+  const what = e.target.dataset?.pick;
+  if (!what) return;
+  if (what === "team") select(e.target.value || mainPath());
+  else { state.qs = e.target.value ? [e.target.value] : []; applyFocus(); writeParams(); }
+  $(`[data-pick="${what}"]`)?.focus({ preventScroll: true });
+});
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 window.addEventListener("resize", () => requestAnimationFrame(fit));
 /* ---------- Reference architectures ---------- */
 function renderRefs() {
-  $("#refs").innerHTML = state.manifest.map((m) =>
-    `<button class="ref-tab" data-ref="${esc(m.id)}" data-tone="${esc(m.tone)}" aria-pressed="${m.id === state.ref}"><i></i>${esc(m.label)}</button>`).join("")
-    + `<button class="ch-open" data-chooser>Which one fits?</button><button class="ch-open alt" data-demos>Try it yourself</button>`;
+  const box = $("#refs");
+  box.innerHTML = state.manifest.map((m) =>
+    `<button class="ref-tab" data-ref="${esc(m.id)}" data-tone="${esc(m.tone)}" aria-pressed="${m.id === state.ref}"><i></i>${esc(m.label)}</button>`).join("");
+  // On a narrow screen, bring the selected architecture into view
+  const on = box.querySelector('[aria-pressed="true"]');
+  if (on) box.scrollLeft = on.offsetLeft - box.offsetLeft - 12;
 }
 
 async function loadRef() {
@@ -834,7 +837,7 @@ async function init() {
     state.visuals = visuals;
     readParams();
     const pids = (state.waf.pillars || []).map((p) => p.id);
-    state.qs = state.qs === null ? pids : state.qs.filter((id) => pids.includes(id));
+    state.qs = state.qs.filter((id) => pids.includes(id));
     if (!manifest.some((m) => m.id === state.ref)) state.ref = manifest[0].id;
     await loadRef();
     if (document.fonts) document.fonts.ready.then(fit);

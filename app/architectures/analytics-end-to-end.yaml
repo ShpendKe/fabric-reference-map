@@ -127,6 +127,8 @@ notes:
   activator: Alerts on Power BI visuals and dashboard tiles by email or Teams.
 
 # Considerations from the article, by Well-Architected pillar
+waf_from:
+  sec: The article has no Security section. These points come from its component descriptions.
 waf:
   sec:
     - "Microsoft Entra ID provides single sign-on and multifactor authentication. Key Vault holds credentials for sources without integrated authentication."
