@@ -577,6 +577,16 @@ button.medal:hover { border-color: #0f8f7e; }
 .info .from { color: var(--muted); font-size: 12.5px; margin: 4px 0 8px; }
 .wa-b details { border-top: 1px solid var(--border); padding: 7px 0; }
 .wa-b summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+.wa-b details.wa-t { padding: 6px 0 6px 12px; }
+.wa-t summary { font-weight: 600; font-size: 13px; cursor: pointer; }
+.wa-m { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; }
+.wa-m h3 { margin: 0; font-size: 16px; }
+.wa-m ol { list-style: none; counter-reset: m; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 10px 0 12px; padding: 0; }
+.wa-m li { counter-increment: m; display: flex; flex-direction: column; align-items: flex-start; background: var(--surface-2); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+.wa-m li > b::before { content: counter(m) ". "; }
+.wa-m li p { margin: 3px 0 0; }
+.wa-m li .links { margin-top: auto; padding-top: 8px; }
+.wa-m .links button { background: var(--surface); text-align: left; }
 .wa-g { margin: 8px 0; font-size: 13px; }
 .wa-g p { margin: 1px 0; }
 .info .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -614,5 +624,7 @@ button.medal:hover { border-color: #0f8f7e; }
   .canvas:not(.focus) .sec:not(:has(.tile:not(.oos))) { display: none; }
   .info { padding: 14px 12px 24px; }
   .wa-nav { grid-template-columns: 1fr 1fr; }
+  .wa-m { padding: 14px; }
+  .wa-m ol { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .wa-row { grid-template-columns: minmax(0, 1fr); padding: 14px; scroll-margin-top: 10px; }
 }

@@ -31,6 +31,12 @@ updates:
     article: "The diagram lists Fabric capacity, Premium capacity, or Premium Per User. The cost section also names the Premium Per User price."
     today: "Premium Per User covers Power BI only. Lakehouses, notebooks, and eventstreams need a Fabric capacity (F SKU) or a trial. Existing Premium capacities (P SKU) also work, but Microsoft is retiring them."
     learn: https://learn.microsoft.com/fabric/enterprise/licenses
+  - items: [z-cap]
+    status: Other advice
+    title: Running jobs at off-peak hours
+    article: "Schedule noncritical tasks during off-peak times to avoid spikes in capacity unit usage."
+    today: "The Well-Architected guidance for Fabric says that smoothing spreads background work over 24 hours, so you do not need to schedule heavy jobs off-peak."
+    learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/performance-efficiency#plan-capacity-intentionally
 
 # Components the article uses. Everything else is dimmed.
 scope: [pipeline, dataflow, eventstream, rthub, lakehouse, notebook, datascience, warehouse, sqlendpoint, semanticmodel, directlake, eventhouse, kql, activator, rtdashboard, copilot, purview, c-pbi, c-excel, c-automate, c-apps, c-teams, z-entra, z-pl, z-cap, z-dbx, z-aml, eventhubs, kafka]

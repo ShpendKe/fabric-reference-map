@@ -325,6 +325,15 @@ function renderInfo() {
   $("#page-info").hidden = onMap;
   $("#page-info").innerHTML = state.tab === "waf" ? wafPage() : state.tab === "notes" ? notesPage() : "";
 }
+const guidePoint = (x) => `<div class="wa-g"><b>${esc(x.area)}</b><p>${esc(x.text)} ${learnLink(x.learn)}</p></div>`;
+// Design methodology of the Fabric guidance, with the matching parts of the open architecture.
+function methodHtml() {
+  const m = state.waf.intro, scope = archScope(), main = state.arch.use_cases.find((u) => u.id === mainPath());
+  const here = (id) => get(id) && (!scope || scope.has(id) || get(id).item.always);
+  return `<section class="wa-m"><h3>Design methodology</h3><p class="from">Come back to these four steps when a decision is hard. Not from this article. Based on the Well-Architected Framework: ${learnLink(`${m.learn}#design-methodology`, "Design methodology for Fabric")}</p>
+    <ol>${m.method.map((x) => `<li><b>${esc(x.area)}</b><p>${esc(x.text)}</p><div class="links">${x.main_path && main ? `<button data-uc="${esc(main.id)}">Show the main flow on the map</button>` : ""}${linkBtns((x.items || []).filter(here))}</div></li>`).join("")}</ol>
+    <details class="wa-t"><summary>Common challenges with Fabric</summary>${m.challenges.map(guidePoint).join("")}</details></section>`;
+}
 function wafPage() {
   const a = state.arch, scope = archScope();
   const has = (p) => a.waf?.[p.id] || [];
@@ -332,6 +341,7 @@ function wafPage() {
   const other = state.waf.pillars.filter((p) => a.waf_from?.[p.id]).map((p) => p.name);
   return `<h2>Well-Architected pillars in ${esc(a.name)}</h2>
     <p class="lead">${covered === 5 ? "The article has notes on all five pillars." : `The article has sections on ${covered} of the five pillars${other.length ? ` and mentions ${other.join(" and ")} in other places` : ""}.`} The points below are a summary in our words.</p>
+    ${methodHtml()}
     <nav class="wa-nav" aria-label="Pillars">${state.waf.pillars.map((p) => `<button data-jump="wa-${p.id}" class="${has(p).length ? "" : "no"}" style="--qc:${p.color}"><i></i>${esc(p.short)}<span>${has(p).length ? `${has(p).length} ${has(p).length === 1 ? "point" : "points"}` : "not covered"}</span></button>`).join("")}</nav>
     ${state.waf.pillars.map((p) => {
       const notes = has(p);
@@ -341,8 +351,9 @@ function wafPage() {
       <div class="wa-b">${notes.length ? `<h4>From the article</h4><ul>${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>${a.waf_from?.[p.id] ? `<p class="from">${esc(a.waf_from[p.id])}</p>` : ""}`
         : `<p class="none">The article has no section on this pillar. Open the general Fabric guidance instead.</p>`}
         <details><summary>General Fabric guidance</summary><p class="from">Not from this article. Based on the Well-Architected Framework: ${learnLink(p.learn, `${p.name} for Fabric`)}</p>
-          ${(p.platform || []).map((x) => `<div class="wa-g"><b>${esc(x.area)}</b><p>${esc(x.text)} ${learnLink(x.learn)}</p></div>`).join("")}
-          ${p.tradeoffs?.length ? `<div class="wa-g"><b>Tradeoffs</b><ul>${p.tradeoffs.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""}</details>
+          ${(p.guide || []).map((g) => `<details class="wa-t"><summary>${esc(g.title)}</summary>${g.points.map(guidePoint).join("")}
+            <p class="q-src">${learnLink(`${p.learn}#${g.anchor}`, "Read this section")}</p></details>`).join("")}
+          ${p.tradeoffs?.length ? `<details class="wa-t"><summary>Tradeoffs</summary><ul>${p.tradeoffs.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : ""}</details>
         <details><summary>Components that support it (${comps.length})</summary><div class="links">${comps.map((id) => `<button data-open="${esc(id)}" data-dtab="waf">${esc(get(id).item.name)}</button>`).join("")}</div></details></div></section>`;
     }).join("")}`;
 }
@@ -761,14 +772,14 @@ document.addEventListener("click", (e) => {
   if (b.dataset.team) {
     // Teams have no details panel: the map and the path bar show what they work with
     const id = b.dataset.team, inDrawer = !!b.closest(".drawer");
-    select(id === state.sel && !inDrawer ? null : id);
+    select(id === state.sel && !inDrawer && state.tab === "map" ? null : id);
     if (inDrawer) closeDrawer();
     return;
   }
   if ("uc" in b.dataset) {
     const id = b.dataset.uc;
     const inDrawer = !!b.closest(".drawer");
-    select(id === state.sel && !inDrawer ? null : id);
+    select(id === state.sel && !inDrawer && state.tab === "map" ? null : id);
     // Use cases and agents have no details panel: the map and the path bar show the path
     if (!id || inDrawer) closeDrawer();
     return;

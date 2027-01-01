@@ -130,3 +130,16 @@ These parts are additions of this project, checked on 2026-12-31.
 | Default dataset for Dataverse | Microsoft Learn: Power BI semantic models in Microsoft Fabric. The Dataverse documentation still describes the default dataset. Not tested |
 | Reason for DirectQuery | Contradiction within the article (storage modes) |
 | Materialized views | Not described in the materialized lake views documentation. Not tested |
+
+## Well-Architected guidance for Fabric
+
+The [overview and the five pillar articles](https://learn.microsoft.com/azure/well-architected/microsoft-fabric/overview) were read in full on 2027-01-01 (last updated 2026-05-14) and compared with `app/waf.yaml`.
+
+| Article | In the map |
+|---|---|
+| Overview | Design methodology with four steps, and five common challenges |
+| Five pillar articles | One group of points per section, each linked to its section. Points about a component are in its Well-Architected tab |
+
+Some "What to do" entries and links in the component tabs come from the product documentation instead. Each entry links to its source.
+
+One difference between two Microsoft sources is listed under Article vs. today: the greenfield article recommends off-peak hours for noncritical jobs, the performance article says that smoothing makes this unnecessary.

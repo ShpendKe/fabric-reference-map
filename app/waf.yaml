@@ -1,7 +1,36 @@
 # Quality lens: the five pillars of the Azure Well-Architected Framework applied to Fabric.
 # Source: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/overview and its pillar articles.
 # items: components on the map, keyed by id. how = what the component contributes, config = what to set up.
-# platform: settings that have no tile of their own (capacity, workspaces, tenant).
+# guide: points from the pillar articles without a tile of their own, grouped by the sections of the article (anchor).
+# intro: design methodology and common challenges from the overview article.
+# Last compared with the overview and the five pillar articles on 2027-01-01 (articles last updated 2026-05-14).
+
+intro:
+  learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/overview
+  method:
+    - area: Focus on critical workflows
+      text: Find the main flows for ingestion, transformation, and serving. They show where latency matters, where a failure hurts most, and where compute demand builds up.
+      main_path: true
+    - area: Design for shared capacity
+      text: Spark jobs, pipelines, queries, and refreshes draw from the same pool. Separate heavy work so it does not starve interactive users.
+      items: [z-cap]
+    - area: Keep workloads modular
+      text: Split large solutions into independent pipelines, datasets, and stages. A failure stays small, and each part can scale on its own.
+      items: [pipeline, lakehouse]
+    - area: Observe and adapt
+      text: Data and usage grow. Watch utilization and query performance to see when the design needs tuning or scaling.
+      items: [z-cap, z-mon]
+  challenges:
+    - area: Uncontrolled growth
+      text: Creating and sharing data is easy. Without governance, data and usage grow unchecked.
+    - area: Several engines, one foundation
+      text: Consistent performance across the engines needs deliberate design.
+    - area: Competing workloads
+      text: Workloads on a shared capacity compete for compute, which can make performance unpredictable.
+    - area: Integration
+      text: On-premises systems, SaaS apps, and other clouds add complexity. A poor integration pattern raises the maintenance effort.
+    - area: Ways of working
+      text: Without clear roles, adoption slows and teams use Fabric in different ways.
 
 pillars:
   - id: rel
@@ -10,19 +39,67 @@ pillars:
     color: "#2f6fdb"
     summary: Keep predictable availability and recover from platform or workload failures. Fabric heals common failures itself, but regional recovery is a shared responsibility.
     learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/reliability
-    platform:
-      - area: Availability zones
-        text: Fabric spreads resources across availability zones in supported regions. No configuration needed.
-        learn: https://learn.microsoft.com/fabric/security/reliability-fabric
-      - area: Disaster recovery setting
-        text: Turn on the disaster recovery capacity setting to replicate OneLake data to the paired region. Replication is asynchronous, so the last writes before an outage can be lost, and it only protects OneLake data.
-        learn: https://learn.microsoft.com/fabric/security/reliability-fabric
-      - area: Isolation
-        text: Dedicate capacities to critical workloads and split heavy workloads across workspaces and capacities, so one saturated capacity does not stop the rest.
-      - area: Goals
-        text: The Well-Architected guidance states 99.9% uptime for Fabric. Define your own service level objectives for pipelines, jobs, and reports, plus recovery point and recovery time objectives.
-      - area: Drills
-        text: Simulate failover and failback in a non-production environment and measure recovery time and data integrity.
+    guide:
+      - title: Know the limits
+        anchor: start-with-constraints-know-your-boundaries
+        points:
+          - area: Capacity and quotas
+            text: Each capacity caps compute and memory, and subscription quotas can differ by region. Request a quota increase before you hit the limit.
+          - area: Platform limits
+            text: Fabric is a managed service, so you cannot tune the infrastructure. Check the published limitations, especially for preview features and private endpoints.
+            learn: https://learn.microsoft.com/fabric/data-warehouse/limitations
+      - title: Know where failures happen
+        anchor: understand-where-failures-happen
+        points:
+          - area: Typical failure points
+            text: Saturated capacities and external dependencies such as gateways, databases, and APIs. Draw a map of them, so you know what to monitor.
+      - title: Set reliability goals
+        anchor: define-reliability-goals-for-your-workloads
+        points:
+          - area: Goals
+            text: The guidance states 99.9% uptime for Fabric. Set your own service level objectives for pipelines, jobs, and reports.
+            learn: https://learn.microsoft.com/azure/well-architected/reliability/metrics
+          - area: What to measure
+            text: Pipeline success rate, job completion time, latency, and capacity utilization.
+      - title: Build in redundancy
+        anchor: build-self-healing-through-redundancy
+        points:
+          - area: Node
+            text: Failover is automatic. Your part is that jobs can resume without manual work.
+          - area: Zone
+            text: Fabric uses availability zones where the region and the workload support them. No configuration needed.
+            learn: https://learn.microsoft.com/fabric/security/reliability-fabric
+          - area: Region
+            text: You decide which capacities replicate OneLake data, which regions are active, and how the failover runs.
+          - area: Isolation
+            text: Dedicate capacities to critical workloads and split heavy ones across workspaces and capacities, so one saturated capacity does not stop the rest.
+      - title: Degrade and recover on your own
+        anchor: apply-self-preservation-techniques
+        points:
+          - area: Graceful degradation
+            text: Skip optional pipeline steps, use cached data, or show a read-only report with a warning instead of failing completely.
+          - area: Circuit breakers
+            text: Pause requests to a failing dependency, so the failure does not spread.
+          - area: Health checks
+            text: Schedule small test pipelines or API probes and tie them to an action, such as a restart or a switch to a backup source. Alert when the check itself fails.
+      - title: Plan for disaster recovery
+        anchor: plan-for-disaster-recovery
+        points:
+          - area: Disaster recovery setting
+            text: Turn on the disaster recovery capacity setting to replicate OneLake data to the paired region. Replication is asynchronous, so the last writes before an outage can be lost.
+            learn: https://learn.microsoft.com/fabric/security/reliability-fabric
+          - area: Backups
+            text: The setting only protects OneLake data. Back up critical assets outside OneLake yourself, such as pipelines or archived datasets.
+          - area: Recovery objectives
+            text: Define the recovery point objective (how much data you may lose) and the recovery time objective (how long recovery may take).
+      - title: Test reliability
+        anchor: test-reliability
+        points:
+          - area: Drills
+            text: Simulate failover and failback in a non-production environment. Measure the recovery time and check data integrity.
+          - area: Fault injection
+            text: You cannot run chaos tests inside Fabric itself. Cut the connection to a source, add load until throttling starts, or use Azure Chaos Studio on the supporting Azure resources.
+            learn: https://learn.microsoft.com/azure/chaos-studio/chaos-studio-overview
     tradeoffs:
       - Zone redundancy is built in, but cross-region recovery needs deliberate design.
       - Redundant capacities or regions cut downtime but add cost and operational overhead. Match the strategy to how critical the workload is.
@@ -59,6 +136,22 @@ pillars:
         how: Lakehouse data lives in OneLake, which keeps several copies and can geo-replicate to the paired region.
         config: [Turn on the disaster recovery capacity setting for critical data]
         learn: https://learn.microsoft.com/fabric/security/reliability-fabric
+      notebook:
+        how: A heavy Spark job can hit the compute and memory limits of its capacity and then fails or waits.
+        config: [Check the notebook limitations while you design, Design long jobs so they can shut down cleanly and retry]
+        learn: https://learn.microsoft.com/fabric/data-engineering/notebook-limitation
+      eventhouse:
+        how: Specialized workloads such as eventhouses can behave differently under stress or during a partial failure.
+        config: [Include the eventhouse in your failure tests]
+        learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/reliability#understand-where-failures-happen
+      c-pbi:
+        how: A report does not have to fail when a source is down.
+        config: [Show read-only results with a warning when fresh data is missing]
+        learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/reliability#apply-self-preservation-techniques
+      z-azmon:
+        how: Brings Fabric telemetry together with the Azure services around it, which helps to find the root cause.
+        config: ["Correlate logs and metrics across gateways, APIs, and Fabric"]
+        learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/reliability#monitor-metrics-and-observe-proactively
 
   - id: sec
     short: Security
@@ -66,24 +159,79 @@ pillars:
     color: "#0f8f7e"
     summary: Protect data, identities, and workloads through workspace isolation, least privilege, managed identities, encryption, private networking, and continuous monitoring.
     learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/security
-    platform:
-      - area: Baseline
-        text: Start from the Azure security baseline for Fabric, aligned with the Microsoft cloud security benchmark, and compare your tenant settings against it.
-        learn: https://learn.microsoft.com/security/benchmark/azure/baselines/fabric-security-baseline
-      - area: Workspaces
-        text: Use workspaces as isolation boundaries per team, project, or environment. Restrict workspace creation to admins.
-        learn: https://learn.microsoft.com/fabric/fundamentals/workspaces
-      - area: Workspace identity
-        text: Let workloads reach external resources with the workspace identity instead of stored credentials.
-        learn: https://learn.microsoft.com/fabric/security/workspace-identity
-      - area: Outbound access
-        text: Use workspace outbound access protection to block outbound connections and allow only approved ones. Workspace IP firewall rules limit which client addresses can connect.
-      - area: Encryption
-        text: Data at rest is encrypted with AES-256 and Microsoft-managed keys, and traffic uses TLS 1.2 or higher. Fabric does not encrypt data in use.
-      - area: Hardening
-        text: Turn off features you do not need, such as external sharing or links that work for anyone. Prefer OAuth, managed identity, or service principals over basic authentication.
-      - area: Security monitoring
-        text: Send audit logs to a SIEM such as Microsoft Sentinel. Alert on risky sign-ins, admin elevation, bulk exports, and external sharing.
+    guide:
+      - title: Start with a baseline
+        anchor: start-with-a-baseline
+        points:
+          - area: Baseline
+            text: Compare your tenant settings with the Azure security baseline for Fabric. Treat it as a starting point, not as a checklist.
+            learn: https://learn.microsoft.com/security/benchmark/azure/baselines/fabric-security-baseline
+      - title: Separate with workspaces and capacities
+        anchor: design-isolation-boundaries
+        points:
+          - area: Workspaces
+            text: Use them as boundaries per team, project, or environment.
+            learn: https://learn.microsoft.com/fabric/fundamentals/workspaces
+          - area: Capacities
+            text: Separate capacities can sit in different regions for data residency, and split settings and admin responsibility.
+      - title: Identity and roles
+        anchor: use-identity-as-the-foundation-for-zero-trust-security-controls
+        points:
+          - area: Separate admin and data access
+            text: Tenant and capacity roles manage the platform. A capacity admin can scale a capacity but cannot read its data without an explicit grant.
+            learn: https://learn.microsoft.com/fabric/security/permission-model
+          - area: Workspace identity
+            text: Let workloads reach external resources with the workspace identity instead of stored credentials.
+            learn: https://learn.microsoft.com/fabric/security/workspace-identity
+          - area: Access reviews
+            text: Review who can create workspaces, who holds a workspace role, and who can query the data.
+      - title: Network
+        anchor: secure-network-communications
+        points:
+          - area: Inbound access
+            text: Limit access with Conditional Access, private links, or workspace IP firewall rules.
+          - area: Outbound access
+            text: Workspace outbound access protection blocks outbound connections and allows only approved ones.
+            learn: https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-overview
+      - title: Encryption
+        anchor: data-encryption
+        points:
+          - area: By default
+            text: Data at rest is encrypted with AES-256 and Microsoft-managed keys, and traffic uses TLS 1.2 or higher.
+          - area: Data in use
+            text: Fabric does not encrypt data in memory. If you need that, encrypt sensitive values in your application before ingestion.
+          - area: Your own keys
+            text: Customer-managed keys add control over rotation and revocation. Not all items support them, so you may need separate workspaces.
+      - title: Hardening
+        anchor: harden-workload-assets
+        points:
+          - area: Settings to tighten
+            text: Let only admins create workspaces. Turn off features you do not need, such as external sharing or links that work for anyone.
+          - area: Connections
+            text: Prefer OAuth, managed identity, or service principals over basic authentication.
+          - area: Drift
+            text: Use workspace templates, and compare the live settings with your baseline through the Fabric admin APIs.
+            learn: https://learn.microsoft.com/rest/api/fabric/
+      - title: Security monitoring
+        anchor: security-monitoring
+        points:
+          - area: Logs in one place
+            text: Send audit, sign-in, gateway, and data loss prevention logs to a security information and event management (SIEM) tool such as Microsoft Sentinel.
+          - area: What to alert on
+            text: Risky sign-ins, new workspace admins, bulk exports, external sharing, repeated data loss prevention violations, and deleted workspaces.
+      - title: Security testing
+        anchor: security-testing
+        points:
+          - area: Check the controls
+            text: Confirm that only intended users reach a workspace, that private links block other networks, and that key rotation and revocation work.
+          - area: Penetration tests
+            text: Follow the Microsoft rules of engagement. Microsoft tests the platform, you test your notebooks, pipelines, and access settings.
+            learn: https://www.microsoft.com/msrc/pentest-rules-of-engagement
+      - title: Secure development
+        anchor: secure-development-lifecycle-sdl
+        points:
+          - area: Development workspaces
+            text: Keep them apart from production. Conditional Access can limit development to managed devices or trusted networks.
     tradeoffs:
       - More workspaces and capacities add management overhead, but give clear boundaries and accountability.
       - Customer-managed keys make the key vault a dependency. If the key is disabled or deleted, the workspace data becomes inaccessible.
@@ -106,7 +254,7 @@ pillars:
         learn: https://learn.microsoft.com/fabric/data-factory/azure-key-vault-reference-configure
       z-pl:
         how: Exposes Fabric through a private endpoint instead of the public internet.
-        config: [Choose tenant-level or workspace-level private links, Use a virtual network data gateway when tenant-level private links block the on-premises gateway, Verify Fabric is unreachable from unauthorized networks]
+        config: [Choose tenant-level or workspace-level private links, Use a virtual network data gateway when tenant-level private links block the on-premises gateway, Verify Fabric is unreachable from unauthorized networks, Review private link logs for unexpected connections]
         learn: https://learn.microsoft.com/fabric/security/security-private-links-overview
       notebook:
         how: Spark workloads can run in a managed virtual network and reach Azure sources over managed private endpoints.
@@ -135,20 +283,70 @@ pillars:
     color: "#b58900"
     summary: Capacity is the main cost driver. By default it is billed while it runs, not by how much you use it. Size it to real usage, automate pauses, and make every team own its spend.
     learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/cost-optimization
-    platform:
-      - area: Pricing model
-        text: Combine a reservation for the steady baseline with pay-as-you-go for spikes. Storage is billed separately and keeps running when a capacity is paused.
-        learn: https://learn.microsoft.com/azure/cost-management-billing/reservations/fabric-capacity
-      - area: Sizing
-        text: Run a proof of concept on a trial or pay-as-you-go capacity, measure capacity unit use, then commit. Smoothing and bursting let you size for average instead of peak use.
-        learn: https://learn.microsoft.com/fabric/enterprise/optimize-capacity
-      - area: Autoscale billing
-        text: For bursty Spark and data warehouse jobs, autoscale billing charges only for active jobs.
-      - area: Environments
-        text: Keep development and test small or shared, pause them when idle, and run test capacities only during validation windows.
-      - area: Guardrails
-        text: Set budget alerts, limit scaling, and use surge protection so one workload cannot consume the whole capacity.
-        learn: https://learn.microsoft.com/fabric/enterprise/surge-protection
+    guide:
+      - title: Cost drivers
+        anchor: identify-key-cost-drivers
+        points:
+          - area: Compute
+            text: The main driver. You pay for the size of the capacity and the time it runs, not for how much of it you use.
+          - area: Storage
+            text: Billed separately per GB. It keeps running when a capacity is paused, and grows with long retention, caches, and soft-deleted data.
+          - area: Data transfer
+            text: Egress charges can apply when data crosses regions or leaves Azure.
+          - area: Licenses
+            text: Report authors need Power BI Pro. On small Fabric SKUs, report consumers can need it too.
+            learn: https://learn.microsoft.com/fabric/enterprise/licenses
+      - title: Model the cost
+        anchor: model-costs-effectively
+        points:
+          - area: Reservation or pay-as-you-go
+            text: Use a reservation for the steady baseline and pay-as-you-go for spikes.
+            learn: https://learn.microsoft.com/azure/cost-management-billing/reservations/fabric-capacity
+          - area: Autoscale billing
+            text: For bursty Spark and data warehouse jobs, autoscale billing charges only for active jobs.
+          - area: Overage billing
+            text: A safety net for occasional spikes, so you can run a capacity at higher utilization without disruptions.
+          - area: Sizing
+            text: Estimate first, then run a proof of concept and measure. Smoothing and bursting let you size for average instead of peak use.
+            learn: https://www.microsoft.com/microsoft-fabric/capacity-estimator
+          - area: Growth
+            text: Include more data, more users, longer retention, and more regions in the forecast.
+      - title: Watch and govern
+        anchor: monitor-costs-and-implement-governance
+        points:
+          - area: Observe
+            text: Track capacity units, storage growth, and the cost per workspace or team.
+            learn: https://github.com/microsoft/fabric-toolbox/tree/main/monitoring/fabric-cost-analysis
+          - area: Account
+            text: Give every workspace and capacity an owner, tag it, and review the spending regularly.
+          - area: Control
+            text: Set budget alerts, limit scaling, and use surge protection so one workload cannot consume the whole capacity.
+            learn: https://learn.microsoft.com/fabric/enterprise/surge-protection
+      - title: Environments
+        anchor: optimize-environment-costs
+        points:
+          - area: Development
+            text: Small or shared capacity. Pause it when idle.
+          - area: Test
+            text: Small to medium capacity that runs only during validation. Temporary environments work well for CI/CD and large integration tests.
+          - area: Production
+            text: Dedicated capacity, with a reservation when usage is predictable.
+      - title: Serving several customers
+        anchor: optimize-environment-costs
+        points:
+          - area: Shared workspace and capacity
+            text: Lowest cost, but limited isolation.
+          - area: Own workspace, shared capacity
+            text: A balance of cost and isolation.
+          - area: Own capacity per customer
+            text: Highest cost, strongest isolation.
+      - title: Automate
+        anchor: reduce-costs-through-automation
+        points:
+          - area: Pause and resize
+            text: Pause or downsize non-production capacities outside working hours. Check the billing model first.
+          - area: Clean up
+            text: Automate Delta table optimization, purging, archiving, and shorter log retention.
     tradeoffs:
       - Sharing a capacity lowers cost but can cause noisy neighbor slowdowns. Critical or very spiky workloads may need their own capacity.
       - Pausing a capacity under a reservation may not lower cost. Plan automation around your billing model.
@@ -185,6 +383,18 @@ pillars:
         how: Can watch capacity utilization and trigger actions, for example to flag idle capacities.
         config: [Alert when utilization stays low and a smaller SKU would do]
         learn: https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-introduction
+      z-cost:
+        how: Shows the actual spending after deployment.
+        config: [Set budget alerts, Tag capacities with their owner]
+        learn: https://learn.microsoft.com/azure/cost-management-billing/
+      pipeline:
+        how: Heavy pipelines and needless data movement use capacity units, and cross-region copies can add egress charges.
+        config: [Avoid copies that no one needs, Keep data and capacity in the same region where you can]
+        learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/cost-optimization#identify-key-cost-drivers
+      c-pbi:
+        how: Licenses are easy to forget in the estimate.
+        config: [Plan Power BI Pro for report authors, Check whether your SKU requires Pro for report consumers]
+        learn: https://learn.microsoft.com/fabric/enterprise/licenses
 
   - id: ops
     short: Operations
@@ -192,23 +402,80 @@ pillars:
     color: "#8a4fd8"
     summary: Microsoft runs the platform, you run the workloads. Deploy through code and pipelines, monitor the right signals, and rehearse incidents.
     learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/operational-excellence
-    platform:
-      - area: Environments
-        text: Keep separate workspaces for development, test, and production so a change in one does not ripple into the others.
-      - area: Ownership
-        text: Decide who owns capacity monitoring, who approves production releases, and who is on call when a critical pipeline fails.
-      - area: Log retention
-        text: Activity logs keep 30 days and the Capacity Metrics app 14 days. Export them, for example with FUAM or Log Analytics, if you need longer history.
-      - area: Incident response
-        text: Microsoft starts a regional failover. You then create capacities in another region, redeploy items, rehydrate from replicated OneLake data, and validate.
-      - area: Testing
-        text: Test at every level, from single notebooks through integration and data quality to load tests and user acceptance.
+    guide:
+      - title: Prepare the team
+        anchor: prepare-your-team
+        points:
+          - area: Ownership
+            text: Decide who owns capacity monitoring, who approves production releases, and who is on call when a critical pipeline fails.
+          - area: Skills
+            text: Data engineers know Spark, lakehouses, and semantic models. Capacity admins know capacity units and workspaces. Everyone shares CI/CD and incident response.
+          - area: Certifications
+            text: The guidance names DP-600 (analytics engineer) and DP-700 (data engineer).
+            learn: https://learn.microsoft.com/credentials/certifications/fabric-data-engineer-associate/
+      - title: Deploy safely
+        anchor: deploy-changes-safely
+        points:
+          - area: Environments
+            text: Keep separate workspaces for development, test, and production so a change in one does not affect the others.
+          - area: Rigor
+            text: Match approvals to the risk. Automate them for non-production, and use code review and manual sign-off for production.
+          - area: Rollout and rollback
+            text: Roll out in steps. There is no one-click rollback, so you redeploy from Git. Check that data stores, pipelines, and models still fit together afterward.
+      - title: Automate operations
+        anchor: automate-operations
+        points:
+          - area: Good candidates
+            text: Workspace provisioning, access assignments, job retries, failure notifications, capacity scaling, and finding unused items.
+          - area: Tools
+            text: Fabric REST APIs and CLI, Terraform, Git integration, and deployment pipelines.
+            learn: https://learn.microsoft.com/fabric/cicd/cicd-overview
+      - title: Monitor
+        anchor: monitor-your-environment
+        points:
+          - area: Three levels
+            text: Tenant-wide signals for admins, capacity health for operations, and workspace details for workload owners.
+          - area: Tenant-wide view
+            text: Fabric Unified Admin Monitoring (FUAM) collects monitoring data for the whole tenant. Audit logs record user and admin activity.
+            learn: https://github.com/microsoft/fabric-toolbox/tree/main/monitoring/fabric-unified-admin-monitoring
+          - area: Data access
+            text: OneLake diagnostics shows how data in a workspace is accessed.
+            learn: https://learn.microsoft.com/fabric/onelake/onelake-diagnostics-overview
+          - area: Log retention
+            text: Activity logs keep 30 days and the Capacity Metrics app 14 days. Export them, for example with FUAM or Log Analytics, if you need longer history.
+          - area: Alerts
+            text: Alert only on what needs action, and define who gets it next. False alarms cost trust. Admins can also get emails about service outages.
+      - title: Respond to incidents
+        anchor: have-an-incident-response-plan
+        points:
+          - area: Regional failover
+            text: Microsoft starts it. You then create capacities in another region, redeploy items, restore data from the replicated OneLake copy, and validate.
+          - area: Parallel regions
+            text: Critical workloads can run in two regions. Pause one capacity to practice the switch.
+          - area: Failback
+            text: When the primary region is back, reconcile the data changes and check integrity before you return.
+      - title: Test every level
+        anchor: dont-assume-everything-works
+        points:
+          - area: Items
+            text: Test a single notebook or the logic of one pipeline.
+          - area: Integration
+            text: Test the whole chain from ingestion through transformation to the model refresh.
+          - area: Data quality
+            text: Check for schema changes and missing values.
+          - area: Load
+            text: Run pipelines and queries with data at production scale.
+          - area: User acceptance
+            text: Business users check reports and results.
+          - area: Test environment
+            text: Use dedicated workspaces with sample or anonymized data. Keep the capacity small and scale it up only for load tests.
     tradeoffs:
+      - Smaller test capacities save money, but results do not always scale to production size.
       - Workspace monitoring and OneLake diagnostics produce detailed logs that grow quickly. Turn them on selectively or while you investigate.
     items:
       z-git:
         how: Source control and deployment pipelines promote content from development to test to production.
-        config: [Connect every workspace to Git, Use deployment pipelines or GitHub Actions and Azure DevOps, Require approvals and pre and post deployment checks for production]
+        config: [Connect every workspace to Git, Use deployment pipelines or GitHub Actions and Azure DevOps, Require approvals and pre and post deployment checks for production, Handle differences between environments with variable libraries or fabric-cicd]
         learn: https://learn.microsoft.com/fabric/cicd/cicd-overview
       z-iac:
         how: Defines capacities, workspaces, and items as code, which prevents configuration drift.
@@ -234,6 +501,18 @@ pillars:
         how: Transformation logic is code and can be tested like code.
         config: [Unit test notebooks with pytest or nutter, Validate data with tools such as Great Expectations]
         learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/operational-excellence
+      semanticmodel:
+        how: Fabric sends built-in notifications when a refresh fails.
+        config: [Make sure the notification reaches the team and not one person]
+        learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/operational-excellence#monitor-your-environment
+      z-azmon:
+        how: Keeps exported Fabric logs longer than the built-in 14 or 30 days.
+        config: [Export logs to Log Analytics for long-term analysis]
+        learn: https://learn.microsoft.com/azure/azure-monitor/overview
+      purview:
+        how: The Fabric audit log records user and admin activity.
+        config: [Forward audit logs to your monitoring system]
+        learn: https://learn.microsoft.com/fabric/admin/service-admin-portal-audit-logs
 
   - id: perf
     short: Performance
@@ -241,17 +520,60 @@ pillars:
     color: "#b4489c"
     summary: Every operation consumes capacity units. Plan capacity from a measured baseline, isolate heavy workloads, and tune queries before you buy a bigger SKU.
     learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/performance-efficiency
-    platform:
-      - area: Baseline
-        text: Start with the capacity estimator, then run representative workloads on a trial or small capacity and measure capacity units, concurrency, and response times.
-        learn: https://www.microsoft.com/microsoft-fabric/capacity-estimator
-      - area: Scaling
-        text: Scale up a capacity for workloads that cannot be split. Scale out across capacities when teams or layers can run separately.
-      - area: Smoothing and bursting
-        text: Fabric smooths background work over 24 hours and lets short spikes burst. They complement capacity planning but do not replace it, and short stress tests can miss sustained load.
-        learn: https://learn.microsoft.com/fabric/enterprise/throttling
-      - area: Load tests
-        text: Test with the same mix of workloads as production and capture p95 and p99 response times, capacity units, and error rates.
+    guide:
+      - title: Plan capacity
+        anchor: plan-capacity-intentionally
+        points:
+          - area: Baseline
+            text: Start with the capacity estimator, then run representative workloads on a trial or small capacity and measure capacity units, concurrency, and response times.
+            learn: https://www.microsoft.com/microsoft-fabric/capacity-estimator
+          - area: Smoothing
+            text: Fabric spreads background work over 24 hours, so you do not need to move heavy jobs to off-peak hours. Short stress tests can therefore miss sustained load.
+            learn: https://learn.microsoft.com/fabric/enterprise/throttling
+          - area: Hidden bottlenecks
+            text: External databases and APIs, network latency, gateways, OneLake throughput, and Spark session settings. Check them early.
+          - area: Separate layers
+            text: In larger solutions, give preparation, orchestration, and presentation their own workspaces or capacities.
+      - title: Choose a SKU
+        anchor: choose-sku-and-tiers-based-on-performance-requirements
+        points:
+          - area: What a SKU limits
+            text: Capacity units, Spark vCores, memory, and throughput. They decide how many queries and jobs run at once.
+            learn: https://learn.microsoft.com/fabric/enterprise/licenses#capacity
+          - area: Before you buy more
+            text: Aggregate data in OneLake, use query folding in Power BI, and push heavy transformations to Spark.
+      - title: Scale
+        anchor: design-scaling-strategies
+        points:
+          - area: Scale up
+            text: A larger SKU for workloads that cannot be split, such as one large semantic model. The resize needs a short pause.
+          - area: Scale out
+            text: Several capacities for independent teams or parts. They share data through OneLake without copies.
+          - area: When to scale
+            text: Constantly high utilization, slower queries, or memory errors. Confirm with a test that scaling helps.
+          - area: Short spikes
+            text: Bursting, autoscale billing, and overage billing absorb them. They do not replace capacity planning.
+      - title: Monitor performance
+        anchor: monitor-performance-issues
+        points:
+          - area: What to watch
+            text: Utilization, memory, concurrency, job and refresh times, throttling, and for streams the ingestion latency and events per second.
+          - area: Dig deeper
+            text: Query insights and dynamic management views for SQL, and the Spark UI for notebooks.
+      - title: Test performance
+        anchor: do-performance-testing
+        points:
+          - area: Load tests
+            text: Test with the same mix of workloads, data volume, capacity size, and region as production. JMeter or Locust can create the load.
+          - area: What to capture
+            text: Capacity units, throughput, error rates, and the p95 and p99 response times.
+      - title: Optimize
+        anchor: optimize-performance
+        points:
+          - area: Caching
+            text: Most caches work automatically. For real-time data, you set the caching and retention policies yourself.
+          - area: Patterns
+            text: Use medallion layers for transformations, events to avoid needless runs, and data mesh to spread work across capacities.
     tradeoffs:
       - A larger SKU buys headroom, but efficient design often matters more than capacity size.
     items:
@@ -295,3 +617,23 @@ pillars:
         how: Collects item logs and metrics during stress tests and in production.
         config: [Keep lightweight heartbeat queries running to catch regressions]
         learn: https://learn.microsoft.com/fabric/fundamentals/workspace-monitoring-overview
+      gateway:
+        how: A gateway can be the hidden bottleneck of a well-sized capacity.
+        config: [Measure gateway throughput before you scale the capacity]
+        learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/performance-efficiency#plan-capacity-intentionally
+      shortcut:
+        how: Separates compute from storage. One capacity prepares the data, and another one reads it without a copy.
+        config: [Use shortcuts when teams scale out across capacities]
+        learn: https://learn.microsoft.com/fabric/onelake/onelake-shortcuts
+      dataflow:
+        how: Query folding pushes filters and aggregations to the source, so less data has to move.
+        config: [Keep folding steps first in the query]
+        learn: https://learn.microsoft.com/power-query/query-folding-basics
+      activator:
+        how: Warns about bottlenecks before users notice them.
+        config: [Set threshold alerts on capacity events, Review alerts regularly to reduce noise]
+        learn: https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-introduction
+      eventstream:
+        how: Ingestion latency and events per second show whether the stream keeps up.
+        config: [Set a target for both and alert when they drift]
+        learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/performance-efficiency#monitor-performance-issues

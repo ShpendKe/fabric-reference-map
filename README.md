@@ -16,7 +16,7 @@ This is an unofficial community project. It shows only Microsoft reference archi
 Each architecture has three views: **Map**, **Well-Architected**, and **Article vs. today**.
 
 1. **Start with the main path.** The map opens on one data flow with numbered steps and shows only what this path uses. Select another data flow, an AI agent, or **Whole architecture**. **All of Fabric** adds the other components, dimmed. The articles do not rank their paths, so the choice of the main path is a decision of this project.
-2. **Well-Architected** lists what the article says about each of the five pillars, and which pillars it does not cover. General Fabric guidance is kept apart from the article. **Show on the map** marks the components that support a pillar.
+2. **Well-Architected** lists what the article says about each of the five pillars, and which pillars it does not cover. It opens with the design methodology from the Fabric guidance. General Fabric guidance is kept apart from the article. **Show on the map** marks the components that support a pillar.
 3. **Article vs. today** shows where an article is outdated, contradicts itself, is easy to misread, or could not be confirmed in the current Microsoft documentation (checked on December 31, 2026, and January 1, 2027). An exclamation mark on a component points to such a note.
 4. **Walk me through** explains the selected path step by step, with a drawing of what comes before and after each step.
 5. **Select a component** for its details in four tabs: overview, how it works, Well-Architected, and facts and tips.

@@ -381,13 +381,23 @@ for where, t in teams:
     if isinstance(t, dict):
         check_refs(where, as_list(where, t.get("uses"), "uses"), known, "uses")
 
-# ---------- waf.yaml items ----------
+# ---------- waf.yaml intro and items ----------
+intro = waf.get("intro") or {}
+require("waf.yaml.intro", intro, ["learn", "method", "challenges"])
+for key in ("method", "challenges"):
+    for j, x in enumerate(as_list("waf.yaml.intro", intro.get(key), key)):
+        require(f"waf.yaml.intro.{key}[{j}]", x, ["area", "text"])
+        for k in x.get("items") or []:
+            if k not in any_ids:
+                err(f"waf.yaml.intro.{key}[{j}]", f"unknown id '{k}'")
 for i, p in enumerate(as_list("waf.yaml", waf.get("pillars"), "pillars")):
     if not isinstance(p, dict):
         continue
     pw = f"waf.yaml.pillars[{i}] ({p.get('id')})"
-    for j, x in enumerate(as_list(pw, p.get("platform"), "platform")):
-        require(f"{pw}.platform[{j}]", x, ["area", "text"])
+    for j, g in enumerate(as_list(pw, p.get("guide"), "guide")):
+        require(f"{pw}.guide[{j}]", g, ["title", "anchor", "points"])
+        for n, x in enumerate(as_list(f"{pw}.guide[{j}]", g.get("points"), "points")):
+            require(f"{pw}.guide[{j}].points[{n}]", x, ["area", "text"])
     for k, v in (p.get("items") or {}).items():
         if k not in any_ids:
             err(f"{pw}.items", f"unknown id '{k}'")
