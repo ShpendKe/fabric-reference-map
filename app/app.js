@@ -825,7 +825,22 @@ async function loadRef() {
   render();
 }
 
+// The browser can keep an old page for some minutes after a release, while the data is always new.
+// The deployment writes the build id into index.html and version.json. If they differ, load the new page once.
+async function refreshIfOutdated() {
+  const mine = document.querySelector('meta[name="build"]')?.content;
+  if (!mine || mine === "dev") return false;
+  try {
+    const live = (await (await fetch("version.json", { cache: "no-store" })).json()).build;
+    if (!live || live === mine || sessionStorage.getItem("refreshed") === live) return false;
+    sessionStorage.setItem("refreshed", live);
+    await fetch(location.href, { cache: "reload" });
+    location.reload();
+    return true;
+  } catch { return false; }
+}
 async function init() {
+  if (await refreshIfOutdated()) return;
   try {
     const [manifest, plat, explain, details, waf, chooser, visuals] = await Promise.all([
       fetch("architectures/manifest.json", { cache: "no-store" }).then((r) => r.json()),

@@ -38,6 +38,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - name: Stamp the build id
+        run: |
+          sed -i "s/?v=dev/?v=${GITHUB_SHA::12}/; s/name=\"build\" content=\"dev\"/name=\"build\" content=\"${GITHUB_SHA::12}\"/" app/index.html
+          echo "{\"build\": \"${GITHUB_SHA::12}\"}" > app/version.json
+          grep -c "${GITHUB_SHA::12}" app/index.html | grep -qx 4
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
