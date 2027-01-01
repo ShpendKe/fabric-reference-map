@@ -1,11 +1,12 @@
 # Fabric Reference Architecture Map
 
-Interactive map of the four Microsoft Fabric reference architectures from the Azure Architecture Center. Pick an architecture, select a path, and follow the data from the source systems through OneLake to reports, agents, and alerts.
+Interactive map of the Microsoft Fabric architecture pattern from the Well-Architected guidance and the four Fabric reference architectures from the Azure Architecture Center. Pick an architecture, select a path, and follow the data from the source systems through OneLake to reports, agents, and alerts.
 
-This is an unofficial community project. It shows only Microsoft reference architectures, without industry examples.
+This is an unofficial community project. It shows only architectures published by Microsoft, without industry examples.
 
 | Architecture | Color | Article |
 |---|---|---|
+| Fabric pattern | Teal | [Microsoft Fabric workloads, architecture pattern](https://learn.microsoft.com/azure/well-architected/microsoft-fabric/overview#architecture-pattern) |
 | Greenfield lakehouse | Green | [Greenfield lakehouse on Microsoft Fabric](https://learn.microsoft.com/azure/architecture/example-scenario/data/greenfield-lakehouse-fabric) |
 | Analytics end-to-end | Blue | [Analytics end-to-end with Microsoft Fabric](https://learn.microsoft.com/azure/architecture/example-scenario/dataplate2e/data-platform-end-to-end) |
 | Data warehousing & analytics | Violet | [Data warehousing and analytics in Microsoft Fabric](https://learn.microsoft.com/azure/architecture/example-scenario/data/data-warehouse) |
@@ -27,7 +28,8 @@ On a phone, the map becomes one column without arrows. A selected path shows onl
 
 ## What the map shows
 
-- **Only components from the articles.** A component is on the map when at least one of the four articles names it. Components the selected article does not name are hidden, or dimmed under **All of Fabric**. Four operations topics (infrastructure as code, Git and deployment pipelines, workspace monitoring, capacity metrics) show as recommended by this project, with a dashed border, instead.
+- **The phases of the Fabric pattern.** Ingest, then process, enrich, and store, then model, then serve. OneLake lies below and Copilot above. All architectures use these phases, even when an article names its own differently.
+- **Only components from the articles.** A component is on the map when at least one of the articles names it. Components the selected article does not name are hidden, or dimmed under **All of Fabric**. Four operations topics (infrastructure as code, Git and deployment pipelines, workspace monitoring, capacity metrics) show as recommended by this project, with a dashed border, instead.
 - **Only connections from the articles.** Every arrow is listed one by one in the YAML. Where an article names two components but not the connection, the arrow is an assumption and marked as one in the verification document. A double-headed arrow means that a tool reads from the store and writes back.
 - **Alternatives** from an article are in scope, have a dotted border, and their details say "Alternative" or "Optional".
 - **The role filter, the general Well-Architected guidance for Fabric, the component explanations, the drawings, and the interactive examples** are additions of this project. They are not part of the articles.

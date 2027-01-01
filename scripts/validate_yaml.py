@@ -170,7 +170,7 @@ for name, ph in phases.items():
     items = [(f"{pw}.items[{i}]", it) for i, it in enumerate(as_list(pw, ph.get("items"), "items"))]
     if "groups" in ph:
         items += groups_items(f"{pw}.groups", ph["groups"])
-    if not items:
+    if not items and name != "onelake":
         err(pw, "has no items")
     for where, it in items:
         check_component(where, it, workloads=workloads)

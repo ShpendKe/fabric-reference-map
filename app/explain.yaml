@@ -68,6 +68,14 @@ items:
       text: |
         Gross margin % =
         DIVIDE ( [Revenue] - [Cost], [Revenue] )
+  ontology:
+    plain: A shared dictionary of your business. It says what a customer, an order, or a machine is, how they relate, and where their data is.
+    example: A data agent gets the question "Which machines of this customer are down?" and knows from the ontology how customers and machines are connected.
+    in: Tables and events in Fabric
+    out: Business terms that agents understand
+  paginated:
+    plain: A report made for paper and PDF. Every page has a fixed layout, and long tables continue over many pages.
+    example: At the end of the month, each customer gets an invoice as a PDF with the same layout.
   catalog:
     plain: The search page for everything in Fabric. Find tables, reports, and owners, and see which items are endorsed.
     example: A new analyst searches for "customer" and finds the certified Customer 360 model and who owns it.

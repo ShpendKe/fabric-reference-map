@@ -151,20 +151,20 @@ function panel(cls, title, ic, body, hint = "") {
 
 function renderPlatform() {
   const P = state.plat.platform;
-  // Phases run left to right like the Microsoft reference architectures.
+  // Phases run left to right like the architecture pattern in the Well-Architected guidance for Fabric.
   const head = (key, n) => `<h3>${n ? `<span class="pn">${n}</span>` : ""}${esc(P[key].title)}</h3><p class="hint">${esc(P[key].hint)}</p>`;
   const tiles = (list, cols = "one") => `<div class="tiles ${cols}">${list.map((i) => tile(i)).join("")}</div>`;
   const sec = (key, cls, n = 0, cols = "one") => `<div class="sec ${cls}">${head(key, n)}${tiles(P[key].items, cols)}</div>`;
-  const s = P.store;
-  const store = `<div class="sec store">${head("store", 2)}${tiles(s.items)}
-    <div class="medallion"><div class="med-label">Medallion · optional pattern</div>${s.medallion.map((m, i) => `${i ? '<span class="to">↓</span>' : ""}<button class="medal ${m.name.toLowerCase()}" data-medal="${i}" title="See an example"><b>${esc(m.name)}</b><span>${esc(m.sub)}</span></button>`).join("")}</div>
-    <div class="chips">${s.formats.map((x) => x.learn ? `<a class="chip" href="${esc(x.learn)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : `<span class="chip">${esc(x.name)}</span>`).join("")}</div></div>`;
-  const serve = `<div class="sec serve">${head("serve", 4)}${P.serve.groups.map((g) =>
-    `<div class="grp"><div class="grp-name">${esc(g.group)}</div>${tiles(g.items, "")}</div>`).join("")}</div>`;
+  const grps = (key) => P[key].groups.map((g) => `<div class="grp"><div class="grp-name">${esc(g.group)}</div>${tiles(g.items)}</div>`).join("");
+  const s = P.store, o = P.onelake;
+  const store = `<div class="sec store">${head("store", 2)}<div class="cols">${grps("store")}</div>
+    <div class="medallion"><div class="med-label">Medallion layers</div><div class="med-row">${s.medallion.map((m, i) => `${i ? '<span class="to">→</span>' : ""}<button class="medal ${m.name.toLowerCase()}" data-medal="${i}" title="See an example"><b>${esc(m.name)}</b><span>${esc(m.sub)}</span></button>`).join("")}</div></div></div>`;
+  const serve = `<div class="sec serve">${head("serve", 4)}${grps("serve")}</div>`;
+  const lake = `<div class="onelake"><b>${esc(o.title)}</b><span>${esc(o.hint)}</span><div class="chips">${o.formats.map((x) => x.learn ? `<a class="chip" href="${esc(x.learn)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : `<span class="chip">${esc(x.name)}</span>`).join("")}</div></div>`;
   return `<section class="panel p-plat" id="p-plat">
     <div class="plat-banner"><strong>Microsoft Fabric</strong><span>One SaaS platform for data, analytics, and AI</span></div>
-    <div class="plat-grid">${sec("ingest", "ingest", 1)}${store}${sec("process", "process", 3)}${serve}
-      <div class="xc-band">${sec("governance", "gov", 0, "auto")}${sec("assist", "assist")}</div></div>
+    <div class="plat-grid"><div class="xc-band cop">${sec("assist", "assist")}</div>${sec("ingest", "ingest", 1)}${store}${sec("model", "model", 3)}${serve}${lake}
+      <div class="xc-band">${sec("governance", "gov", 0, "auto")}</div></div>
   </section>`;
 }
 
@@ -264,7 +264,7 @@ function applyFocus() {
     if (updatesFor(id).length) el.insertAdjacentHTML("beforeend", '<span class="upd" title="Article vs. today">!</span>');
     el.classList.toggle("alt-opt", isAlternative(id));
   });
-  canvas.querySelector(".xc-band")?.classList.toggle("on", !!u?.stages);
+  canvas.querySelectorAll(".xc-band").forEach((b) => b.classList.toggle("on", !!u?.stages));
   canvas.querySelector(".p-cloud")?.classList.toggle("xc-on", !!u?.stages);
   // A selected Well-Architected pillar marks the components that support it
   const qs = pillars();
@@ -330,7 +330,7 @@ const guidePoint = (x) => `<div class="wa-g"><b>${esc(x.area)}</b><p>${esc(x.tex
 function methodHtml() {
   const m = state.waf.intro, scope = archScope(), main = state.arch.use_cases.find((u) => u.id === mainPath());
   const here = (id) => get(id) && (!scope || scope.has(id) || get(id).item.always);
-  return `<section class="wa-m"><h3>Design methodology</h3><p class="from">Come back to these four steps when a decision is hard. Not from this article. Based on the Well-Architected Framework: ${learnLink(`${m.learn}#design-methodology`, "Design methodology for Fabric")}</p>
+  return `<section class="wa-m"><h3>Design methodology</h3><p class="from">Come back to these four steps when a decision is hard. ${state.arch.guide ? "" : "Not from this article. "}Based on the Well-Architected Framework: ${learnLink(`${m.learn}#design-methodology`, "Design methodology for Fabric")}</p>
     <ol>${m.method.map((x) => `<li><b>${esc(x.area)}</b><p>${esc(x.text)}</p><div class="links">${x.main_path && main ? `<button data-uc="${esc(main.id)}">Show the main flow on the map</button>` : ""}${linkBtns((x.items || []).filter(here))}</div></li>`).join("")}</ol>
     <details class="wa-t"><summary>Common challenges with Fabric</summary>${m.challenges.map(guidePoint).join("")}</details></section>`;
 }
@@ -340,7 +340,7 @@ function wafPage() {
   const covered = state.waf.pillars.filter((p) => has(p).length && !a.waf_from?.[p.id]).length;
   const other = state.waf.pillars.filter((p) => a.waf_from?.[p.id]).map((p) => p.name);
   return `<h2>Well-Architected pillars in ${esc(a.name)}</h2>
-    <p class="lead">${covered === 5 ? "The article has notes on all five pillars." : `The article has sections on ${covered} of the five pillars${other.length ? ` and mentions ${other.join(" and ")} in other places` : ""}.`} The points below are a summary in our words.</p>
+    <p class="lead">${a.guide ? "This pattern comes from the Well-Architected guidance itself." : covered === 5 ? "The article has notes on all five pillars." : `The article has sections on ${covered} of the five pillars${other.length ? ` and mentions ${other.join(" and ")} in other places` : ""}.`} The points below are a summary in our words.</p>
     ${methodHtml()}
     <nav class="wa-nav" aria-label="Pillars">${state.waf.pillars.map((p) => `<button data-jump="wa-${p.id}" class="${has(p).length ? "" : "no"}" style="--qc:${p.color}"><i></i>${esc(p.short)}<span>${has(p).length ? `${has(p).length} ${has(p).length === 1 ? "point" : "points"}` : "not covered"}</span></button>`).join("")}</nav>
     ${state.waf.pillars.map((p) => {
@@ -348,9 +348,9 @@ function wafPage() {
       const comps = Object.keys(p.items || {}).filter((id) => get(id) && (!scope || scope.has(id) || get(id).item.always));
       return `<section class="wa-row" id="wa-${p.id}" style="--qc:${p.color}"><div class="wa-h"><h3>${esc(p.name)}</h3><p>${esc(p.summary)}</p>
         <button class="wa-map" data-qmap="${esc(p.id)}">Show on the map</button></div>
-      <div class="wa-b">${notes.length ? `<h4>From the article</h4><ul>${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>${a.waf_from?.[p.id] ? `<p class="from">${esc(a.waf_from[p.id])}</p>` : ""}`
+      <div class="wa-b">${notes.length ? `<h4>${a.guide ? "In one sentence" : "From the article"}</h4><ul>${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>${a.waf_from?.[p.id] ? `<p class="from">${esc(a.waf_from[p.id])}</p>` : ""}`
         : `<p class="none">The article has no section on this pillar. Open the general Fabric guidance instead.</p>`}
-        <details><summary>General Fabric guidance</summary><p class="from">Not from this article. Based on the Well-Architected Framework: ${learnLink(p.learn, `${p.name} for Fabric`)}</p>
+        <details><summary>General Fabric guidance</summary><p class="from">${a.guide ? "" : "Not from this article. "}Based on the Well-Architected Framework: ${learnLink(p.learn, `${p.name} for Fabric`)}</p>
           ${(p.guide || []).map((g) => `<details class="wa-t"><summary>${esc(g.title)}</summary>${g.points.map(guidePoint).join("")}
             <p class="q-src">${learnLink(`${p.learn}#${g.anchor}`, "Read this section")}</p></details>`).join("")}
           ${p.tradeoffs?.length ? `<details class="wa-t"><summary>Tradeoffs</summary><ul>${p.tradeoffs.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : ""}</details>
@@ -389,14 +389,11 @@ function drawWires() {
   const yC = Math.min(cons.y + cons.h / 2, plat.y + plat.h - 40);
   if (cons.w) line(plat.x + plat.w + 2, yC, cons.x - 4, yC);
   if (cloud.w) line(plat.x + plat.w * 0.5, plat.y + plat.h + 3, plat.x + plat.w * 0.5, cloud.y - 4, true);
-  // Phase arrows: ingest to store, store and process both ways, then serve
-  const ph = ["ingest", "store", "process", "serve"].map((k) => canvas.querySelector(`.sec.${k}`)).map((e) => e && R(e));
+  // Phase arrows from left to right
+  const ph = ["ingest", "store", "model", "serve"].map((k) => canvas.querySelector(`.sec.${k}`)).map((e) => e && R(e));
   if (ph.every(Boolean)) {
     const y = ph[0].y + 16;
-    line(ph[0].x + ph[0].w + 2, y, ph[1].x - 3, y);
-    line(ph[1].x + ph[1].w + 3, y - 5, ph[2].x - 3, y - 5);
-    line(ph[2].x - 3, y + 5, ph[1].x + ph[1].w + 3, y + 5);
-    line(ph[2].x + ph[2].w + 2, y, ph[3].x - 3, y);
+    ph.slice(1).forEach((p, i) => line(ph[i].x + ph[i].w + 2, y, p.x - 3, y));
   }
 
   // Use case path

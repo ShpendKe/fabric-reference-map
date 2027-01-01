@@ -276,6 +276,14 @@ pillars:
         how: External data sharing gives other tenants read-only access without copies.
         config: [Turn it off in the tenant settings if you do not need it]
         learn: https://learn.microsoft.com/fabric/governance/external-data-sharing-overview
+      z-sentinel:
+        how: Brings audit, sign-in, gateway, and data loss prevention logs together, so you can see a pattern across services.
+        config: ["Alert on risky sign-ins, new workspace admins, and bulk exports", Link sign-in events with data exports to spot a compromised account]
+        learn: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/security#security-monitoring
+      z-intune:
+        how: Tells Conditional Access whether a device is managed and compliant.
+        config: [Allow access to Fabric only from compliant devices where the data requires it]
+        learn: https://learn.microsoft.com/fabric/security/security-conditional-access
 
   - id: cost
     short: Cost

@@ -350,6 +350,38 @@ lineage:
   tips:
     - "Run impact analysis before you change or delete a shared table."
 
+ontology:
+  facts:
+    Status: "Preview"
+    Contains: "Entity types, properties, relationships, rules"
+    "Used by": "Data agents and other AI agents"
+  use:
+    - "Several teams or agents need the same meaning for terms such as customer or asset."
+  avoid:
+    - {text: "You only need measures for reports", alt: semanticmodel}
+  how:
+    - "You define business concepts and how they relate, or generate them from a semantic model."
+    - "You bind them to data in Fabric."
+    - "Agents use the definitions as context and query the bound data."
+  tips:
+    - "Start with a few concepts from one business area."
+  traps:
+    - "The feature is in preview and can change."
+
+paginated:
+  facts:
+    "Made with": "Power BI Report Builder"
+    "Good for": "Printing and export"
+  use:
+    - "The layout must be exact on every page, such as invoices."
+    - "A table has many rows and must be complete in the export."
+  avoid:
+    - {text: "Users want to explore and filter data", alt: c-pbi}
+  how:
+    - "You design the page layout in Power BI Report Builder."
+    - "You publish the report to a workspace."
+    - "Users open, print, or export it."
+
 # ---------- Store & process ----------
 lakehouse:
   facts:

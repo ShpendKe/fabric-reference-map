@@ -143,3 +143,19 @@ The [overview and the five pillar articles](https://learn.microsoft.com/azure/we
 Some "What to do" entries and links in the component tabs come from the product documentation instead. Each entry links to its source.
 
 One difference between two Microsoft sources is listed under Article vs. today: the greenfield article recommends off-peak hours for noncritical jobs, the performance article says that smoothing makes this unnecessary.
+
+## Phases and the Fabric pattern
+
+The phases of the map follow the [architecture pattern in the Well-Architected guidance for Fabric](https://learn.microsoft.com/azure/well-architected/microsoft-fabric/overview#architecture-pattern) since 2027-01-01: ingest, then process, enrich, and store, then model, then serve, with OneLake below and Copilot above. All architectures use the same phases, so they can be compared. An article can name its phases differently.
+
+The pattern has its own tab. Differences to its diagram:
+
+| Point | Diagram | Map |
+|---|---|---|
+| Sources | One box with arrows to every ingestion option | Each source leads to one option it supports, as an example |
+| Real-Time Dashboard, KQL queryset | Arrow from the DirectQuery semantic model | Arrow from the eventhouse, see Article vs. today |
+| Lakehouse, notebook, semantic model, report | Shown twice | One tile each, the layers and notes explain the difference |
+| Experiment, ML model | Two steps | One tile, Data Science & ML |
+| Eventhouse to silver lakehouse | Linked by a shortcut | In a note |
+| GitHub, Azure DevOps | Two icons | One tile, Git & deployment pipelines |
+| Purview | Next to Fabric | Under Govern & secure |

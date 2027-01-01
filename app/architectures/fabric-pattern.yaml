@@ -1,0 +1,117 @@
+id: fabric-pattern
+name: Fabric architecture pattern
+kind: reference
+guide: true
+description: The typical architecture of Fabric workloads from the Well-Architected guidance. A cool path refines data through bronze, silver, and gold, and a hot path serves events within seconds.
+source:
+  title: Microsoft Fabric workloads, architecture pattern
+  url: https://learn.microsoft.com/azure/well-architected/microsoft-fabric/overview#architecture-pattern
+
+# The path that opens first, with one label per stage
+main:
+  path: p-cool
+  steps: [Collect, Ingest, Bronze and silver, Refine, Gold, Model, Serve, Use]
+
+# Places where the diagram and the current product documentation differ
+updates:
+  - items: [rtdashboard, kql]
+    status: Imprecise
+    title: What feeds Real-Time Dashboards and KQL querysets
+    article: "The diagram draws arrows from the DirectQuery semantic model to the Real-Time Dashboard and the KQL queryset."
+    today: "Both connect to an eventhouse or KQL database, Azure Data Explorer, or Azure Monitor. The documentation lists no semantic model as a source, so the map connects them to the eventhouse."
+    learn: https://learn.microsoft.com/fabric/real-time-intelligence/dashboard-real-time-create#add-data-source
+  - items: [ontology]
+    status: Preview
+    title: Ontology is not generally available
+    article: "The diagram shows the ontology next to the semantic model without a preview label."
+    today: "The ontology item is in public preview. Checked on January 1, 2027."
+    learn: https://learn.microsoft.com/fabric/iq/ontology/overview
+
+# Components in the diagram. Everything else is dimmed.
+scope: [shortcut, copyjob, pipeline, dataflow, mirroring, eventstream, lakehouse, warehouse, eventhouse, notebook, datascience, semanticmodel, directlake, ontology, c-pbi, paginated, rtdashboard, kql, activator, dataagent, graphql, copilot, purview, eventhubs, kafka, z-entra, z-kv, z-defender, z-sentinel, z-intune, z-policy, z-cost, z-git]
+
+sources:
+  - group: Business applications
+    items:
+      - {id: p-apps, name: Business applications, sub: Apps and their data, icon: app, mode: [batch], interval: Scheduled, ingest: [copyjob, pipeline, dataflow], summary: "The applications that run the business. The diagram shows them as examples without product names."}
+  - group: Databases
+    items:
+      - {id: p-dbs, name: Databases, sub: Operational databases, icon: db, mode: [cdc, batch], interval: Near real time or scheduled, ingest: [mirroring, copyjob, pipeline], summary: "Replicated through mirroring or copied on a schedule."}
+  - group: Files and API
+    items:
+      - {id: p-files, name: Files and APIs, sub: "Apps and APIs, file servers, SFTP", icon: file, mode: [batch], interval: Scheduled, ingest: [pipeline, dataflow], summary: "Files and API results that are loaded in batches."}
+      - {id: p-obj, name: Object storage, sub: "ADLS, S3, GCS", icon: layers, mode: [batch], interval: Always current, ingest: [shortcut], summary: "Existing data lakes that Fabric reads in place."}
+  - group: Events and messaging
+    items:
+      - {id: p-events, name: Events and messages, sub: "IoT devices, OT systems, historians", icon: device, mode: [stream], interval: Continuous, ingest: [eventstream], via: [eventhubs, kafka], summary: "Device events, messages, and change data from databases. Kafka and Event Hubs deliver them too."}
+
+consumers_extra:
+  group: People
+  items:
+    - {id: p-users, name: Users, icon: users, wl: ext, summary: "Everyone who works with the reports, dashboards, and agents."}
+
+agents:
+  - id: p-agent
+    name: Data agent with business context
+    type: Data agent
+    area: Model and serve
+    summary: The ontology describes business terms on top of the silver lakehouse and the eventhouse. The data agent uses it together with the semantic model to answer questions.
+    stages: [[lakehouse, eventhouse, warehouse], [ontology, semanticmodel], [dataagent], [p-users]]
+    links: [lakehouse > ontology, eventhouse > ontology, warehouse > semanticmodel, ontology > dataagent, semanticmodel > dataagent, dataagent > p-users]
+
+use_cases:
+  - id: p-cool
+    name: "Cool path: bronze to gold"
+    area: Cool path
+    summary: Data lands in a bronze lakehouse. Notebooks refine it to a silver lakehouse and a gold warehouse. Semantic models in Direct Lake mode feed reports and the data agent.
+    stages: [[p-apps, p-dbs, p-files, p-obj], [shortcut, copyjob, pipeline, dataflow], [lakehouse], [notebook], [warehouse], [semanticmodel], [c-pbi, paginated, dataagent, graphql], [p-users]]
+    medallion: [bronze, silver, gold]
+    links: [p-obj > shortcut, p-apps > copyjob, p-dbs > pipeline, p-files > dataflow, shortcut > lakehouse, copyjob > lakehouse, pipeline > lakehouse, dataflow > lakehouse, lakehouse <> notebook, notebook > warehouse, warehouse > semanticmodel, warehouse > graphql, semanticmodel > c-pbi, semanticmodel > paginated, semanticmodel > dataagent, c-pbi > p-users, paginated > p-users, dataagent > p-users]
+  - id: p-hot
+    name: "Hot path: events in seconds"
+    area: Hot path
+    summary: An eventstream sends events to an eventhouse and to Activator. Reports read the eventhouse through a DirectQuery semantic model. Dashboards and KQL querysets query it directly.
+    stages: [[p-events], [eventstream], [eventhouse], [semanticmodel, rtdashboard, kql, activator], [c-pbi], [p-users]]
+    links: [p-events > eventhubs, p-events > kafka, eventhubs > eventstream, kafka > eventstream, p-events > eventstream, eventstream > eventhouse, eventstream > activator, eventhouse > semanticmodel, eventhouse > rtdashboard, eventhouse > kql, semanticmodel > c-pbi, c-pbi > p-users, rtdashboard > p-users]
+  - id: p-mirror
+    name: Mirror databases
+    area: Cool path
+    summary: Mirroring keeps a replica of a database in Fabric. The bronze lakehouse reads it through a shortcut, so nobody copies the data again.
+    stages: [[p-dbs], [mirroring], [shortcut], [lakehouse]]
+    medallion: [bronze]
+    links: [p-dbs > mirroring, mirroring > shortcut, shortcut > lakehouse]
+  - id: p-ml
+    name: Train a model and enrich data
+    area: Process and enrich
+    summary: A notebook reads bronze data and runs experiments. The trained model goes back to the notebook, which writes enriched data to the silver lakehouse.
+    stages: [[lakehouse], [notebook], [datascience]]
+    medallion: [bronze, silver]
+    links: [lakehouse <> notebook, notebook <> datascience]
+
+notes:
+  shortcut: "Brings in external storage, and links mirrored databases, bronze, silver, and the eventhouse without copies."
+  lakehouse: "Two lakehouses in the diagram: bronze and silver."
+  warehouse: "The gold layer. It feeds the semantic model and the API for GraphQL."
+  notebook: "Refines silver to gold, and runs experiments on bronze data."
+  datascience: "Shown as two steps in the diagram: experiment and ML model."
+  eventhouse: "Stores the hot path. The silver lakehouse can read it through a shortcut."
+  semanticmodel: "Direct Lake mode in the cool path, DirectQuery mode in the hot path."
+  directlake: "The mode of the semantic model in the cool path."
+  eventstream: "Receives events from devices, Kafka, Event Hubs, and database change data."
+  activator: "Gets its events directly from the eventstream."
+  c-pbi: "Interactive reports in both paths."
+  z-git: "The diagram shows GitHub and Azure DevOps."
+  purview: "In the diagram, Purview is one of the services around Fabric."
+
+# One line per pillar, from the table below the diagram
+waf:
+  rel:
+    - "Keep availability predictable and recover cleanly from failures, with capacities in several regions, data replication, and a failover plan."
+  sec:
+    - "Protect data, identities, and workloads with workspace isolation, role-based access, managed identities, encryption, secure networking, and monitoring."
+  cost:
+    - "Match the capacity size to the workload, share resources on purpose, automate scaling and pauses, and govern retention."
+  ops:
+    - "Deploy with deployment pipelines, version control, automated tests, and gradual rollouts. Log and monitor what runs."
+  perf:
+    - "Right-size capacities, isolate heavy workloads, and tune queries and pipelines. Use caching, incremental refresh, and bursting."

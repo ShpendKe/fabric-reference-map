@@ -37,6 +37,12 @@ scenes:
   semanticmodel:
     nodes: {d1: [users, "Customer", 0, 0], d2: [clock, "Date", 0, 1], f: [table, "Sales", 1, 0], m: [function, "Measure:|Margin %", 1, 1], sec: [lock, "Roles", 2, 1], rep: [chart, "Reports,|agents", 2, 0]}
     steps: [[f, d1, d2], [d1>f, d2>f], [f>m], [sec], [f>rep]]
+  ontology:
+    nodes: {c: [users, "Customer", 0, 0], m: [device, "Machine", 0, 1], ont: [ontology, "Ontology", 1, 0], d: [table, "Tables and|events", 1, 1], ag: [agent, "Data agent", 2, 0]}
+    steps: [[c>ont, m>ont], [d>ont], [ont>ag]]
+  paginated:
+    nodes: {rb: [tool, "Report|Builder", 0, 0], rp: [doc, "Paginated|report", 1, 0], pg: [file, "PDF or|paper", 2, 0]}
+    steps: [[rb], [rb>rp], [rp>pg]]
   catalog:
     nodes: {you: [person, "You", 0, 0], cat: [catalog, "OneLake|catalog", 1, 0], flt: [tag, "Filter:|Certified", 1, 1], it: [model, "Customer|model", 2, 0], own: [users, "Owner, lineage,|label", 2, 1]}
     steps: [[you>cat], [flt>cat], [cat>it, it>own]]

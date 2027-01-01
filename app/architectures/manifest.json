@@ -1,4 +1,5 @@
 [
+  {"id": "fabric-pattern", "label": "Fabric pattern", "tone": "teal"},
   {"id": "greenfield-lakehouse", "label": "Greenfield lakehouse", "tone": "green"},
   {"id": "analytics-end-to-end", "label": "Analytics end-to-end", "tone": "blue"},
   {"id": "data-warehouse", "label": "Data warehousing & analytics", "tone": "violet"},

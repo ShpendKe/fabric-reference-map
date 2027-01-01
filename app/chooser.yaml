@@ -1,8 +1,15 @@
 # "Which one fits?": when to choose each reference architecture.
 # Reasons come from the scenario, use case, and alternatives sections of the articles.
 # Which other architecture to look at instead is partly a reading of this project (see docs/verification.md).
-intro: "Pick the sentence that comes closest to your situation. The reasons come from the four articles. Some pointers to another architecture are suggestions of this project."
+intro: "Pick the sentence that comes closest to your situation. The reasons come from the articles. Some pointers to another architecture are suggestions of this project."
 options:
+  - ref: fabric-pattern
+    when: You want the general picture before you decide
+    choose:
+      - "You want to see how the Fabric components fit together."
+      - "You need batch and real-time data on one platform."
+    avoid:
+      - {text: "You already know your scenario and want cost, scale, and setup details", ref: greenfield-lakehouse}
   - ref: greenfield-lakehouse
     when: You start fresh and your team can work with Spark
     choose:
