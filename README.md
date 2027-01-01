@@ -27,7 +27,7 @@ On a phone, the map becomes one column without arrows. A selected path shows onl
 - **Only components from the articles.** A component is on the map when at least one of the four articles names it. Components the selected article does not name are dimmed. Four operations topics (infrastructure as code, Git and deployment pipelines, workspace monitoring, capacity metrics) show as recommended by this project, with a dashed border, instead.
 - **Only connections from the articles.** Every arrow is listed one by one in the YAML. Where an article names two components but not the connection, the arrow is an assumption and marked as one in the verification document. A double-headed arrow means that a tool reads from the store and writes back.
 - **Alternatives** from an article are in scope, have a dotted border, and their details say "Alternative" or "Optional".
-- **Teams & personas, the quality lens, the component explanations, the drawings, and the interactive examples** are additions of this project. They are not part of the articles.
+- **The role filter, the quality lens, the component explanations, the drawings, and the interactive examples** are additions of this project. They are not part of the articles.
 
 [docs/verification.md](docs/verification.md) lists where each component and path appears in its article.
 

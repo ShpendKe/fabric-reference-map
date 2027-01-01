@@ -5,8 +5,6 @@ description: A SQL-first platform. Data lands in a Fabric warehouse, stored proc
 source:
   title: Data warehousing and analytics in Microsoft Fabric
   url: https://learn.microsoft.com/azure/architecture/example-scenario/data/data-warehouse
-panel_title: Data flows
-use_case_label: Paths from the article
 
 # The path that opens first, with one label per stage
 main:

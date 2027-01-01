@@ -5,8 +5,6 @@ description: Move an on-premises SQL Server data warehouse to Fabric with increm
 source:
   title: Use Microsoft Fabric to design an enterprise BI solution
   url: https://learn.microsoft.com/azure/architecture/example-scenario/analytics/enterprise-bi-microsoft-fabric
-panel_title: Agents & data flows
-use_case_label: Paths from the article
 
 # The path that opens first, with one label per stage
 main:

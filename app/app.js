@@ -170,15 +170,14 @@ function renderUseCases() {
   const card = (u, agent) => `<button class="uc-card ${u.id === mainPath() ? "main" : ""} ${agent ? "agent" : ""} ${state.sel === u.id ? "on" : ""}" data-uc="${esc(u.id)}">
     <span class="ar">${esc(agent ? u.type : u.area)}${u.id === mainPath() ? '<em class="start">Start here</em>' : ""}</span><span class="nm">${esc(u.name)}</span><span class="sm">${esc(u.summary)}</span></button>`;
   const a = state.arch;
-  // Teams & personas work as a filter: select one to see its components and the paths it takes part in
-  const teams = `<div class="team-row"><span class="team-lbl">Teams & personas</span>${state.plat.teams.map((g) =>
+  // Three separate topics: a filter by role, the data flows of the article, and the AI agents that use the stored data
+  const teams = `<div class="team-row"><span class="team-lbl">Show for a role</span>${state.plat.teams.map((g) =>
     `<span class="team-grp"><span class="team-g">${esc(g.group)}</span>${g.items.map((t) =>
       `<button class="team-chip ${state.sel === t.id ? "on" : ""}" data-team="${esc(t.id)}" title="${esc(t.summary || "")}" aria-pressed="${state.sel === t.id}">${esc(t.name)}</button>`).join("")}</span>`).join("")}</div>`;
-  return panel("p-uc", a.panel_title || "Agents & business use cases", "target",
-    `${teams}<div class="uc-wrap ${a.agents.length ? "" : "no-agents"}">
-      ${a.agents.length ? `<div><div class="grp-name">Fabric agents</div><div class="uc-grid agents">${a.agents.map((u) => card(u, true)).join("")}</div></div>` : ""}
-      <div><div class="grp-name">${esc(a.use_case_label || "Use cases")}</div><div class="uc-grid">${a.use_cases.map((u) => card(u, false)).join("")}</div></div>
-    </div>`, "Select a team or a path");
+  return `<div class="top ${a.agents.length ? "" : "no-agents"}">${teams}
+    ${panel("p-uc", "Data flows", "flow", `<div class="uc-grid">${a.use_cases.map((u) => card(u, false)).join("")}</div>`, "The paths data takes from source to use. Select one to follow it.")}
+    ${a.agents.length ? panel("p-agents", "AI agents", "agent", `<div class="uc-grid">${a.agents.map((u) => card(u, true)).join("")}</div>`, "Answer questions on the stored data") : ""}
+  </div>`;
 }
 
 function render() {
@@ -339,15 +338,12 @@ function drawWires() {
     out.push(`<path class="flow" d="M${x1},${y1} L${x2},${y2}" marker-end="url(#arr)" ${both ? 'marker-start="url(#arr)"' : ""}/>`);
 
   // Panel-level flow arrows
-  const src = R($(".p-sources")), ext = R($(".p-ext")), plat = R($("#p-plat")), uc = R($(".p-uc")),
+  const src = R($(".p-sources")), ext = R($(".p-ext")), plat = R($("#p-plat")),
     cons = R($(".p-cons")), cloud = R($(".p-cloud"));
   const ySrc = Math.min(src.y + src.h / 2, plat.y + plat.h - 40);
   line(src.x + src.w + 2, ySrc, plat.x - 4, ySrc);
   const yExt = Math.max(Math.min(ext.y + ext.h / 2, plat.y + plat.h - 30), plat.y + 30);
   if (ext.y < plat.y + plat.h) line(ext.x + ext.w + 2, yExt, plat.x - 4, yExt);
-  line(src.x + src.w * 0.5, uc.y + uc.h + 3, src.x + src.w * 0.5, src.y - 4, true);
-  line(plat.x + plat.w * 0.5, uc.y + uc.h + 3, plat.x + plat.w * 0.5, plat.y - 4, true);
-  line(cons.x + cons.w * 0.5, uc.y + uc.h + 3, cons.x + cons.w * 0.5, cons.y - 4, true);
   const yC = Math.min(cons.y + cons.h / 2, plat.y + plat.h - 40);
   line(plat.x + plat.w + 2, yC, cons.x - 4, yC);
   line(plat.x + plat.w * 0.5, plat.y + plat.h + 3, plat.x + plat.w * 0.5, cloud.y - 4, true);

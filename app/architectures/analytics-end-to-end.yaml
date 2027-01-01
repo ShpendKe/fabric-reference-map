@@ -5,8 +5,6 @@ description: A unified data platform where OneLake holds every stage. Databases,
 source:
   title: Analytics end-to-end with Microsoft Fabric
   url: https://learn.microsoft.com/azure/architecture/example-scenario/dataplate2e/data-platform-end-to-end
-panel_title: Agents & data flows
-use_case_label: Paths from the article
 
 # The path that opens first, with one label per stage
 main:

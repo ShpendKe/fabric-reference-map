@@ -5,8 +5,6 @@ description: A clean-start data platform on a Fabric lakehouse, with a batch (co
 source:
   title: Greenfield lakehouse on Microsoft Fabric
   url: https://learn.microsoft.com/azure/architecture/example-scenario/data/greenfield-lakehouse-fabric
-panel_title: Data flows
-use_case_label: Paths from the article
 
 # The path that opens first, with one label per stage
 main:
