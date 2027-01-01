@@ -169,6 +169,13 @@ The pattern has its own tab. Differences to its diagram:
 - **Tag "In this architecture":** set by the app from the scope of the open architecture, and only for the decisions on store and ingestion. For other decisions a shared component does not show which option the article chose.
 - **Purview data governance:** Unified Catalog and Data Map are being retired, with maintenance mode through November 12, 2027 ([Microsoft Learn](https://learn.microsoft.com/purview/unified-catalog-data-quality)). Analytics end-to-end still names them, so they stay on that map with a note under "Article vs. today". The design guide recommends the OneLake catalog instead.
 
+### Depth of decisions, governance, and components
+
+Files: `app/deep.yaml`, `app/governance.yaml`, `app/limits.yaml`. Checked on January 1, 2027.
+
+- **From Microsoft:** product limits, prices per unit, supported items, and retention periods. Each decision and each component list links to its page.
+- **From this project:** the rules under "How to decide", rules of thumb, pitfalls, tests, responsibilities, steps, and the rhythm of checks. They are judgment, not rules from Microsoft. Nothing here was measured in a Fabric tenant.
+
 ### Worked example
 
 The scenario and its numbers are invented. The calculation uses these facts:

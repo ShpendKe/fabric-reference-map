@@ -525,6 +525,43 @@ for k in ex.get("shared") or []:
     if k not in known:
         err("design.yaml.example.shared", f"unknown id '{k}'")
 
+# ---------- deep.yaml ----------
+deep = load(APP / "deep.yaml") or {}
+for k, x in deep.items():
+    dw = f"deep.yaml.{k}"
+    if k not in decision_ids:
+        err(dw, "no decision with this id in design.yaml")
+    require(dw, x, ["rules", "table", "traps", "change", "common", "tests", "learn"])
+    for key, fields in (("rules", ["if", "then", "why"]), ("traps", ["text", "do"]), ("learn", ["name", "learn"])):
+        for i, y in enumerate(as_list(dw, x.get(key), key)):
+            check_design(f"{dw}.{key}[{i}]", y, fields)
+    n = len(x["table"]["columns"])
+    for i, r in enumerate(x["table"]["rows"]):
+        require(f"{dw}.table.rows[{i}]", r, ["name", "v"])
+        if len(r.get("v") or []) != n:
+            err(f"{dw}.table.rows[{i}]", f"needs {n} values, maybe a text with a comma needs quotes")
+        if any(not isinstance(v, str) for v in r.get("v") or []):
+            err(f"{dw}.table.rows[{i}]", "every value must be text, quote Yes and No")
+
+for k in decision_ids:
+    if k not in deep:
+        err("deep.yaml", f"decision '{k}' is missing")
+
+# ---------- governance.yaml, limits.yaml ----------
+gov = load(APP / "governance.yaml") or {}
+names = [r.get("name") for r in design.get("governance") or []]
+for k in set(names) ^ set(gov):
+    err("governance.yaml", f"'{k}' must be both here and in design.yaml")
+for k, x in gov.items():
+    check_design(f"governance.yaml.{k}", x, ["who", "steps", "check", "often", "fail"])
+limits = load(APP / "limits.yaml") or {}
+for k, x in limits.items():
+    require(f"limits.yaml.{k}", x, ["learn", "list", "mistake", "fix"])
+    if k not in known:
+        err("limits.yaml", f"unknown id '{k}'")
+    if any(not isinstance(v, str) for v in x.get("list") or []):
+        err(f"limits.yaml.{k}", "every entry must be text, quote entries with a colon")
+
 # ---------- result ----------
 if errors:
     print(f"YAML validation failed with {len(errors)} problem(s):\n")

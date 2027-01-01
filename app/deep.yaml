@@ -1,0 +1,396 @@
+# In-depth part of a decision in design.yaml, keyed by its id.
+# rules: first match wins. table: one value per column. traps: what goes wrong, and what to do. tests: run before you commit.
+store:
+  rules:
+    - {if: "An application writes single records, or foreign keys must be enforced", then: SQL database, why: "The warehouse accepts keys only as NOT ENFORCED, and a lakehouse is not built for single-record writes."}
+    - {if: "People search events or logs by time, seconds after they arrive", then: Eventhouse, why: "It is the store Microsoft names for streaming data with a high level of detail."}
+    - {if: "One load must change several tables together or not at all", then: Warehouse, why: "Delta tables in a lakehouse commit one table at a time."}
+    - {if: "The data includes files, images, or nested JSON, or the team works in Spark", then: Lakehouse, why: "It holds files and tables side by side."}
+    - {if: "None of these apply", then: The language your team knows, why: "Lakehouse and warehouse both store Delta tables in OneLake and share the same SQL engine. Skills decide then."}
+  table:
+    columns: [Lakehouse, Warehouse, Eventhouse, SQL database]
+    rows:
+      - {name: Who writes, v: ["Spark, pipelines, dataflows", "T-SQL, pipelines, dataflows", "Event streams and ingestion", "Applications, T-SQL"]}
+      - {name: Transaction covers, v: [One table, Several tables, "Not meant for transactions", "Several tables, with enforced keys"]}
+      - {name: Parallel writers, v: ["Possible, conflicts per table", "Updates to the same table conflict, even on different rows", "Made for constant ingestion", "Row-level, made for many users"]}
+      - {name: Open copy in OneLake, v: [By default, By default, "Must be turned on", "Automatic for supported tables"]}
+      - {name: Fine-grained access, v: ["OneLake security", "SQL permissions", "KQL roles and policies", "SQL permissions"]}
+      - {name: Undo a mistake, v: ["Time travel until VACUUM, 7 days by default", "Restore points every 8 hours, kept 30 days", "Plan your own copy", "Any point in the last 7 days, up to 35"]}
+      - {name: Size limit, v: ["None to plan for", "None to plan for", "None to plan for", "4 TB and 32 vCores"]}
+  traps:
+    - {text: "New rows are in the lakehouse, but reports that use SQL do not show them yet. A background process syncs the SQL analytics endpoint. It usually takes less than a minute, but longer with many small files or many lakehouses in one workspace.", do: "Compact small files. Put large lakehouses into their own workspace. Trigger a sync at the end of the load and check it before the report refresh."}
+    - {text: "Two warehouse loads update the same table at the same time. One of them fails with error 24556 or 24706, even if they touch different rows.", do: "Run updates to one table one after another, keep transactions short, and build in a retry."}
+    - {text: "Duplicate keys appear in the warehouse although a primary key is defined. Fabric does not enforce it.", do: "Test for duplicates in the load, before the data reaches gold."}
+    - {text: "With OneLake availability on, you cannot rename eventhouse tables, change column types, or delete data.", do: "Settle the schema and the deletion rules first. This matters for personal data."}
+    - {text: "A paused capacity creates no restore points for the warehouse.", do: "Create your own restore point before you pause or release."}
+  change: "Lakehouse to warehouse is a moderate change: the data is Delta already, but Spark code becomes T-SQL and access rules must be rebuilt. Moving away from an eventhouse costs more, because all KQL queries have to be rewritten. Keep business logic out of the reports, so that only one layer changes."
+  common: "You rarely choose only one. A usual combination is a lakehouse for bronze and silver and a warehouse for gold. It gives Spark to the engineers and T-SQL to the analysts, at the price of two skill sets and two permission models."
+  tests:
+    - "Load one day of real data twice. Are there duplicates?"
+    - "Measure the time from the end of the load until the new rows appear in a report."
+    - "Stop a load in the middle. Is the data still consistent?"
+    - "Run the five most important queries with the number of users you expect at the peak."
+  learn:
+    - {name: Lakehouse or warehouse, learn: "https://learn.microsoft.com/fabric/fundamentals/decision-guide-lakehouse-warehouse"}
+    - {name: SQL endpoint performance, learn: "https://learn.microsoft.com/fabric/data-engineering/sql-analytics-endpoint-performance"}
+    - {name: Warehouse transactions, learn: "https://learn.microsoft.com/fabric/data-warehouse/transactions"}
+    - {name: Warehouse restore points, learn: "https://learn.microsoft.com/fabric/data-warehouse/restore-in-place"}
+    - {name: Eventhouse in OneLake, learn: "https://learn.microsoft.com/fabric/real-time-intelligence/event-house-onelake-availability"}
+    - {name: SQL database limits, learn: "https://learn.microsoft.com/fabric/database/sql/limitations"}
+
+access:
+  rules:
+    - {if: "People only open reports and must never query the tables", then: Security in the semantic model with a fixed identity, why: "The model reads the data with one service identity. Readers get no permission on the lakehouse at all."}
+    - {if: "The same people use notebooks, SQL, and reports on a lakehouse", then: OneLake security, why: "It is the only layer that all of these engines respect."}
+    - {if: "Columns must be masked, or existing T-SQL permissions must stay", then: SQL permissions in delegated mode, why: "OneLake security has no dynamic data masking. The rules then protect the SQL path only."}
+    - {if: "Everyone in the workspace may see everything in it", then: Workspace roles, why: "Fewer rules mean fewer mistakes."}
+  table:
+    columns: [Workspace roles, OneLake security, SQL permissions, Semantic model]
+    rows:
+      - {name: Smallest unit, v: [The whole workspace, "Row and column", "Row, column, and masking", "Row, table, and column"]}
+      - {name: Protects Spark, v: ["Yes", "Yes", "No", "No"]}
+      - {name: Protects SQL, v: ["Yes", "Yes, in user identity mode", "Yes, in delegated mode", "No"]}
+      - {name: Protects reports, v: ["Yes", "Yes, with Direct Lake on OneLake and single sign-on", "Yes, but row rules force DirectQuery", "Yes, in this model"]}
+      - {name: Who is not restricted, v: [Nobody, "Admins, Members, Contributors", "Row rules bind everyone, but admins can change them", "Everyone with write access to the model"]}
+      - {name: Works on, v: [All items, "Lakehouse, mirrored databases, mirrored catalogs", "Warehouse, SQL analytics endpoint", Semantic models]}
+      - {name: Time until a change works, v: ["Check it yourself", "5 minutes for a role, 1 to 2 hours for a group", "Check it yourself", "After the model is published"]}
+  traps:
+    - {text: "OneLake security is set up, but SQL users still see all rows. New SQL analytics endpoints start in delegated mode and ignore OneLake roles.", do: "Switch the endpoint to user identity mode early. The switch stops running queries in the whole workspace and deletes existing SQL roles."}
+    - {text: "An engineer is a Contributor and can read salaries in spite of row-level security.", do: "Put sensitive data in its own workspace. Give Contributor only to people who may see all of it."}
+    - {text: "The role DefaultReader still gives all readers with ReadAll the full lakehouse next to your new, narrow role. Roles add up.", do: "Edit or remove DefaultReader before you add narrow roles."}
+    - {text: "One role limits rows, another role limits columns, and a person is in both. OneLake does not support this mix.", do: "Keep row and column rules that belong together in the same role."}
+    - {text: "Someone leaves a group but can still read for a while.", do: "Plan for up to two hours. In an urgent case, change the role itself or remove the person from the item."}
+    - {text: "A column is renamed, and a security rule still uses the old name. The SQL endpoint goes into an error state.", do: "Check security rules in the release pipeline whenever a schema changes."}
+  change: "Expensive to change later. Moving from SQL permissions to OneLake security means rebuilding every rule, and the old SQL roles are lost. Decide before the first real users arrive. Groups in Microsoft Entra ID survive every change, so never assign single persons."
+  common: "A solid start: engineers are Contributors in bronze and silver, nobody is a Contributor in production except the release identity, analysts are Viewers with a OneLake role on gold, and report readers get only the app."
+  tests:
+    - "Sign in as a test reader and try all paths: report, SQL, notebook, OneLake file explorer, and Excel."
+    - "Put the test reader into two roles. Is the result what you expect?"
+    - "Remove the reader from the group and measure how long access lasts."
+    - "Ask Copilot for a figure that the reader must not see."
+  learn:
+    - {name: OneLake access model, learn: "https://learn.microsoft.com/fabric/onelake/security/data-access-control-model"}
+    - {name: SQL endpoint modes, learn: "https://learn.microsoft.com/fabric/onelake/security/sql-analytics-endpoint-onelake-security"}
+    - {name: Direct Lake security, learn: "https://learn.microsoft.com/fabric/fundamentals/direct-lake-security-integration"}
+    - {name: Workspace and item permissions, learn: "https://learn.microsoft.com/fabric/onelake/security/get-started-security"}
+
+recovery:
+  rules:
+    - {if: "The home region of your tenant or the capacity region has no paired region with Fabric", then: Your own copy in another region, why: "The replication switch does not work there."}
+    - {if: "The business can wait days, and the sources can deliver all data again", then: One region with zones, why: "Reloading is cheaper than a second copy."}
+    - {if: "Data must survive, and a rebuild of a day or more is acceptable", then: Replicate OneLake, why: "The data is safe. Everything around it is your work."}
+    - {if: "The business can wait only a few hours", then: Run in two regions, why: "Creating a capacity, workspaces, and items and copying the data takes longer than that."}
+  table:
+    columns: [After a failover, How you get it back, Prepare now]
+    rows:
+      - {name: Reports and models, v: ["Readable, no refresh", "Wait, or publish again in the new region", "Keep definitions in Git"]}
+      - {name: Lakehouse, v: ["Cannot be opened, files are readable through OneLake", "Create it again and copy table by table", "Turn on replication, keep the copy script"]}
+      - {name: Warehouse, v: ["Cannot be opened, files are readable through OneLake", "Copy into an interim lakehouse, then load with T-SQL", "Keep schema, procedures, and permissions in Git"]}
+      - {name: Eventhouse, v: ["Not available, not covered by the replication", "Switch to the second database", "Ingest into two regions in parallel"]}
+      - {name: SQL database, v: ["Not covered by the OneLake copy", "Import your last export", "Export regularly to another region"]}
+      - {name: Notebooks, v: ["Cannot be opened, code is not replicated", "Sync from Git", "Connect the workspace to Git"]}
+      - {name: Pipelines and dataflows, v: ["Not available, settings are not replicated", "Deploy again", "Keep them in Git, or run a second copy"]}
+      - {name: Mirrored databases, v: ["Not available", "Create them again, full copy from the source", "Document sources and connections"]}
+  traps:
+    - {text: "Replication is on, so the team believes that it is safe. The switch covers data in OneLake, not notebooks, pipelines, eventhouses, or SQL databases.", do: "Go through the table above for every item you use."}
+    - {text: "The last minutes of data are missing after a failover, because replication is asynchronous.", do: "Keep the sources or the raw files long enough to load the last day again."}
+    - {text: "Everyone needs a new capacity at the same time, and the paired region is full.", do: "Choose a region outside your area in the plan and request quota there today."}
+    - {text: "Someone turns on replication for a test and wants to turn it off again. You can change the setting only once in 30 days.", do: "Calculate the cost first. In West Europe, replicated storage costs 0.046 instead of 0.024 US dollars per GB and month."}
+    - {text: "A deleted table or a wrong load is far more likely than a failed region, and replication copies the mistake.", do: "Practice restore points, time travel, and soft delete first."}
+  change: "Replication is easy to add later: it is one switch per capacity. Two active regions are not. They need parameters for every connection, a release pipeline with two targets, and sources that can deliver twice. Prepare the parameters from the start, even if you run in one region."
+  common: "Most platforms need two plans: a fast one for mistakes, measured in minutes to hours, and a slow one for a lost region, measured in days."
+  tests:
+    - "Delete a table in the test environment and restore it. Note the time."
+    - "Build the whole platform from Git in an empty workspace. What is missing? Usually connections, permissions, and schedules."
+    - "Copy your largest table to another region and calculate the time for all tables."
+    - "Compare both times with the recovery target that the business agreed to."
+  learn:
+    - {name: Reliability in Fabric, learn: "https://learn.microsoft.com/fabric/security/reliability-fabric"}
+    - {name: Recovery per item type, learn: "https://learn.microsoft.com/fabric/security/experience-specific-guidance"}
+    - {name: Disaster recovery in OneLake, learn: "https://learn.microsoft.com/fabric/onelake/onelake-disaster-recovery"}
+
+ingest:
+  rules:
+    - {if: "The data is already in OneLake, Azure Data Lake Storage, Amazon S3, or another supported store", then: Shortcut, why: "Nothing to load, nothing to keep in sync."}
+    - {if: "The source is a database that mirroring supports, and you want its tables as they are", then: Mirroring, why: "The replication uses no capacity, and there is no load job to maintain."}
+    - {if: "Messages arrive one by one from devices or applications", then: Eventstream, why: "It takes events in and sends them to several targets."}
+    - {if: "Tables must be copied on a schedule, with inserts, updates, and deletes", then: Copy job, why: "It remembers the last successful run and continues from there."}
+    - {if: "Loads depend on each other, or call notebooks and procedures", then: Pipeline, why: "Only a pipeline can order, branch, and repeat several steps."}
+    - {if: "Business users connect many small sources and clean them up", then: Dataflow Gen2, why: "They know Power Query from Excel and Power BI."}
+  table:
+    columns: [Shortcut, Mirroring, Copy job, Pipeline, Dataflow Gen2, Eventstream]
+    rows:
+      - {name: Copies data, v: ["No", "Yes", "Yes", "Yes", "Yes", "Yes"]}
+      - {name: Freshness, v: ["As fresh as the source", "Near real time", "As often as it runs", "As often as it runs", "As often as it runs", "Seconds"]}
+      - {name: Deleted rows, v: ["Visible at once", "Replicated", "Replicated with change data capture, missed with a watermark", "You build it", "Full reload, or you build it", "Not applicable"]}
+      - {name: Capacity use, v: ["Only when someone reads", "None for replication", "1.5 CU per unit of throughput", "1.5 CU per unit of throughput, 0.0056 CU hours per other step", "12 CU for the first 10 minutes of a query, then 1.5 CU", "Runs all the time"]}
+      - {name: Load on the source, v: ["With every query", "Reads the change log", "Each run", "Each run", "Each run", "None, the source sends"]}
+      - {name: Limit to know, v: ["100 connections per item", "1,000 tables for Azure SQL Database", "Light transformation", "No transformation of its own", "Large volumes need staging", "Events can arrive twice"]}
+  traps:
+    - {text: "A copy job with a watermark never notices rows that were deleted in the source. The totals in the report are too high.", do: "Use change data capture, or compare the keys with the source once a day."}
+    - {text: "The security rules of the source database do not come along with mirroring.", do: "Set access again in Fabric before you give anyone access to the mirrored database."}
+    - {text: "Long text and binary columns above 1 MB are cut off when Azure SQL Database is mirrored.", do: "Check for such columns first. Copy these tables with a pipeline."}
+    - {text: "Every report query through a shortcut to another cloud causes transfer costs there.", do: "Turn on the shortcut cache, or copy the data that is read often."}
+    - {text: "An event arrives twice, and the sum is wrong. Eventstream delivers at least once, not exactly once.", do: "Give every event an id and remove duplicates in the target."}
+  change: "Cheap to change if bronze stays the boundary. As long as everything after bronze reads the same tables, you can replace a pipeline with mirroring without touching silver and gold."
+  common: "Most platforms use three ways: mirroring for operational databases, shortcuts for existing lakes, and pipelines for files and interfaces. Write down which one is the default, so that nobody builds the fourth way without a reason."
+  tests:
+    - "Change, add, and delete one row in the source. Do all three arrive?"
+    - "Add a column in the source. Does the load continue, stop, or ignore it?"
+    - "Stop the load for a day and start it again. Is anything missing?"
+    - "Ask the owner of the source what the load does to the system at peak time."
+  learn:
+    - {name: Copy job, learn: "https://learn.microsoft.com/fabric/data-factory/what-is-copy-job"}
+    - {name: Shortcuts and their limits, learn: "https://learn.microsoft.com/fabric/onelake/onelake-shortcuts"}
+    - {name: Mirroring limits for Azure SQL Database, learn: "https://learn.microsoft.com/fabric/mirroring/azure-sql-database-limitations"}
+    - {name: Cost of mirroring, learn: "https://learn.microsoft.com/fabric/mirroring/overview#cost-of-mirroring"}
+    - {name: Pipeline pricing, learn: "https://learn.microsoft.com/fabric/data-factory/pricing-pipelines"}
+    - {name: Dataflow Gen2 pricing, learn: "https://learn.microsoft.com/fabric/data-factory/pricing-dataflows-gen2"}
+    - {name: Eventstream limits, learn: "https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/overview"}
+
+speed:
+  rules:
+    - {if: "A machine or a person must react within seconds", then: Streaming, why: "Only then does the extra effort pay off."}
+    - {if: "The question is about right now, and the source is a supported database", then: Near real-time replica, why: "You get fresh data without building a stream."}
+    - {if: "Figures must not change during the day, for example in finance", then: Scheduled batch, why: "Everyone sees the same state, and a run can be repeated."}
+    - {if: "Nobody can say what they would do with newer data", then: Scheduled batch, why: "You can shorten the interval later."}
+  table:
+    columns: [Scheduled batch, Near real-time replica, Streaming]
+    rows:
+      - {name: Age of the data, v: ["Interval plus duration of the run", "Usually minutes", "Seconds"]}
+      - {name: When something fails, v: ["Repeat the run", "Replication continues where it stopped, or starts again", "Replay events while they are still kept"]}
+      - {name: How long you can replay, v: ["As long as bronze keeps the files", "From the source again", "1 day by default, at most 90 days"]}
+      - {name: Capacity, v: ["Only during the run, spread over 24 hours", "None for replication", "Constant, day and night"]}
+      - {name: Hard part, v: ["Finishing on time", "Changes of the source schema", "Late, double, and unordered events"]}
+      - {name: Who must be on call, v: ["During the load window", "Working hours are often enough", "Whenever the stream matters"]}
+  traps:
+    - {text: "The stream delivers in seconds, but the report refreshes every hour. Nobody gets the benefit.", do: "Add up the delay of every step, from the source to the eye of the user."}
+    - {text: "An eventstream stands still over the weekend. After one day the events are gone.", do: "Raise the retention above the longest outage you expect. More than one day is billed as storage."}
+    - {text: "Events from yesterday arrive today and change figures that were already reported.", do: "Decide how long you wait for late events, and write it into the report."}
+    - {text: "A batch load every five minutes creates thousands of small files, and everything gets slow.", do: "Use streaming below about 15 minutes, or compact the tables often. The 15 minutes are a rule of thumb, not a Microsoft limit."}
+  change: "From batch to streaming is a rebuild, because logic on whole tables becomes logic on single events. From streaming back to batch is easy."
+  common: "Use both for one source if needed: a stream into an eventhouse for alerts, and a nightly batch for the correct, final figures. Say clearly which one counts when they differ."
+  tests:
+    - "Put a time stamp into a source row and read the delay in the report."
+    - "Send the same event twice and one event two hours late."
+    - "Run the stream for a week and compare the capacity use with a batch load."
+  learn:
+    - {name: Eventstream retention, learn: "https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/configure-settings"}
+    - {name: Eventstream limits, learn: "https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/overview"}
+    - {name: Mirroring and a paused capacity, learn: "https://learn.microsoft.com/fabric/mirroring/troubleshooting"}
+
+transform:
+  rules:
+    - {if: "The target is a warehouse", then: T-SQL in the warehouse, why: "The data stays in one engine, with one transaction."}
+    - {if: "You call services, train models, or parse complicated files", then: Notebooks with Spark, why: "You need real code and libraries."}
+    - {if: "Silver and gold are joins, filters, and sums", then: Materialized lake views, why: "You describe the result. Fabric takes care of order and refresh."}
+    - {if: "A business team owns the logic and the volume is small", then: Dataflow Gen2, why: "They can read and change it themselves."}
+  table:
+    columns: [Notebooks with Spark, T-SQL, Dataflow Gen2, Materialized lake views]
+    rows:
+      - {name: Incremental work, v: ["You write it, for example with MERGE", "You write it, for example with MERGE", "Setting per query", "Automatic for simple queries"]}
+      - {name: Automated tests, v: ["Good, with Python test tools", "Good, with SQL projects and test data", "Hard", "Quality rules per view"]}
+      - {name: Review in Git, v: ["Readable code", "Readable code", "Readable, but long", "Readable SQL"]}
+      - {name: Capacity use, v: ["Half a CU hour per vCore and hour", "Per query", "12 CU for the first 10 minutes of a query, then 1.5 CU", "Like Spark"]}
+      - {name: Parallel work, v: ["F64: 128 vCores, in bursts 384", "Managed by the engine", "Managed by the service", "Managed by Fabric"]}
+      - {name: When the capacity is full, v: ["Scheduled jobs wait up to 24 hours, interactive ones fail", "Queries slow down", "Refresh is delayed or rejected", "Refresh is delayed or rejected"]}
+  traps:
+    - {text: "Ten notebooks start at 2:00, each with its own Spark session. The capacity is full and the last one finishes at noon.", do: "Use high concurrency mode or one notebook that calls the others, and limit the cores per job."}
+    - {text: "A materialized lake view was fast, and after adding a window function or DISTINCT it reads everything again at each refresh.", do: "Check the refresh type in the run history. Move such logic into a later, smaller step."}
+    - {text: "A dataflow with many small queries costs more than expected, because each query starts at the high rate of 12 CU.", do: "Combine queries, use fast copy for loading, and compare the capacity use with a notebook."}
+    - {text: "The same rule for net sales is in a notebook, a view, and a report. The figures differ.", do: "Define each business rule once, in silver or gold, and delete the copies."}
+    - {text: "A notebook works only for the person who wrote it, because it uses their sign-in.", do: "Run production jobs with a service principal or a workspace identity where the item supports it."}
+  change: "Expensive, because you rewrite logic and test it again. Limit the number of languages to two. Each further one needs its own tests, templates, and people."
+  common: "Spark for bronze to silver, and SQL for gold, either as warehouse procedures or as materialized lake views. Dataflows stay with the business teams and never become a source for the central platform."
+  tests:
+    - "Run the transformation twice with the same input. Is the result the same?"
+    - "Load ten times the daily volume and watch the duration and the capacity."
+    - "Give the code to a colleague. Can they fix an error within an hour?"
+  learn:
+    - {name: Spark queueing and bursts, learn: "https://learn.microsoft.com/fabric/data-engineering/spark-job-concurrency-and-queueing"}
+    - {name: High concurrency mode, learn: "https://learn.microsoft.com/fabric/data-engineering/high-concurrency-overview"}
+    - {name: Refresh of materialized lake views, learn: "https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views/refresh-materialized-lake-view"}
+    - {name: Dataflow Gen2 pricing, learn: "https://learn.microsoft.com/fabric/data-factory/pricing-dataflows-gen2"}
+
+bimode:
+  rules:
+    - {if: "There is no Fabric capacity, only Power BI Pro", then: Import, why: "Direct Lake needs a Fabric capacity."}
+    - {if: "The tables in OneLake are too large to copy, or must be fresh right after the load", then: Direct Lake, why: "A refresh reads only metadata and takes seconds."}
+    - {if: "Data must not leave the source", then: DirectQuery, why: "It stores no data in the model."}
+    - {if: "Authors need calculated columns, many sources, or Power Query", then: Import, why: "Direct Lake expects tables that are ready for reports."}
+  table:
+    columns: [Direct Lake on OneLake, Direct Lake on SQL, Import, DirectQuery]
+    rows:
+      - {name: Refresh, v: ["Seconds, metadata only", "Seconds, metadata only", "Minutes to hours, full copy or partitions", "None"]}
+      - {name: First query of the day, v: ["Slower, columns are loaded on demand", "Slower, columns are loaded on demand", "Fast", "As slow as the source"]}
+      - {name: Above the size limits, v: ["The refresh fails", "Falls back to DirectQuery, slower", "Model must fit into memory", "No limit in the model"]}
+      - {name: Row rules in SQL, v: ["Not used, use OneLake security", "Fall back to DirectQuery", "Not used, define them in the model", "Used with single sign-on"]}
+      - {name: SQL views as a source, v: ["Cannot be read as tables in memory", "Fall back to DirectQuery", "Yes", "Yes"]}
+      - {name: "Limit on F32", v: ["300 million rows per table, 40 GB per model", "300 million rows per table, 40 GB per model", "10 GB of memory per model", "None"]}
+  traps:
+    - {text: "Reports are fast in the test and slow in production. Without notice, Direct Lake on SQL has fallen back to DirectQuery.", do: "Turn the fallback off in the test, so that you see an error instead of a slow report."}
+    - {text: "The gold table grows to thousands of small files. The limit is 1,000 files per table up to F32. First the reports get slow, then the refresh fails.", do: "Run OPTIMIZE on gold tables on a schedule and check the number of files per table."}
+    - {text: "The model refreshes automatically in the middle of a load and shows half of the data.", do: "Turn off automatic updates and refresh the model as the last step of the pipeline."}
+    - {text: "Authors want calculated columns in the model. Direct Lake on SQL does not support them, and Direct Lake on OneLake only for values that depend on the user.", do: "Add the column in gold. Everyone can use it there."}
+  change: "From Import to Direct Lake, measures stay, but Power Query steps and calculated columns must move to gold first. If gold is a clean star schema, each direction is a matter of days."
+  common: "Direct Lake for the large, shared models on gold. Import for small models of single departments. DirectQuery only where a rule demands it, and then with few visuals per page."
+  tests:
+    - "Open the most important page in the morning, before anyone else, and measure it."
+    - "Let 50 simulated users click through the report at the same time."
+    - "Compare the largest table and model with the limits of your capacity, including two years of growth."
+  learn:
+    - {name: How Direct Lake works, learn: "https://learn.microsoft.com/fabric/fundamentals/direct-lake-how-it-works"}
+    - {name: Direct Lake limits, learn: "https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview"}
+    - {name: Security with Direct Lake, learn: "https://learn.microsoft.com/fabric/fundamentals/direct-lake-security-integration"}
+
+workspaces:
+  rules:
+    - {if: "Business areas own their data and have their own engineers", then: Workspaces per business domain, why: "Responsibility and rights match."}
+    - {if: "Some people may see gold but not bronze", then: One workspace per layer, why: "Higher workspace roles see all data in their workspace. Only a second workspace separates them."}
+    - {if: "One small team does everything", then: One workspace per environment, why: "More workspaces only add work."}
+  table:
+    columns: [Per environment, Per layer, Per domain]
+    rows:
+      - {name: Workspaces for one solution, v: ["3", "9", "3 or 9 for each domain"]}
+      - {name: Protects raw data, v: ["Only from Viewers", "Yes", "Between domains"]}
+      - {name: Releases, v: ["All at once", "Layer by layer, order matters", "Each domain on its own"]}
+      - {name: Separate cost, v: ["No", "By workspace in the metrics app", "By domain, own capacity possible"]}
+      - {name: Needed in the team, v: ["Nothing special", "Automation", "Central team plus standards"]}
+  traps:
+    - {text: "The platform starts in one workspace that serves as test and production. Splitting it later means new ids, new connections, and new permissions.", do: "Create at least development and production on day one, even if both are nearly empty."}
+    - {text: "A report in one workspace points to a model in development after a release.", do: "Use variable libraries or parameters for every reference to another workspace."}
+    - {text: "Someone has created 60 workspaces by hand, and each one has other permissions.", do: "Create workspaces from a template with code, including roles, capacity, domain, and Git."}
+    - {text: "A workspace collects reports, pipelines, and tests until it is full. The limit is 1,000 items.", do: "Agree on the purpose of each workspace and archive old items."}
+  change: "Expensive. Shortcuts, connections, and permissions all contain workspace ids. Splitting early is cheap, splitting a live platform is a project."
+  common: "Separate by layer in the central platform, and give each business domain a workspace that reads gold through shortcuts. Domains can build on the data without a copy."
+  tests:
+    - "Create a complete set of workspaces with a script. How long does it take?"
+    - "Sign in as an analyst. Can you open anything in bronze?"
+    - "Release a change in silver only. Does gold still work?"
+  learn:
+    - {name: Deployment patterns, learn: "https://learn.microsoft.com/azure/architecture/data-guide/technology-choices/fabric-deployment-patterns"}
+    - {name: Workspaces and limits, learn: "https://learn.microsoft.com/fabric/fundamentals/workspaces"}
+    - {name: Variable library, learn: "https://learn.microsoft.com/fabric/cicd/variable-library/variable-library-overview"}
+
+capacity:
+  rules:
+    - {if: "A workload must never wait for others", then: Own capacity for critical workloads, why: "A capacity is the only hard wall between workloads."}
+    - {if: "You have real users and active development", then: Production apart from development, why: "One wrong loop in a notebook can otherwise block all reports."}
+    - {if: "You are starting, and a slow hour is acceptable", then: One shared capacity, why: "One larger capacity handles peaks better than two small ones."}
+  table:
+    columns: [One shared capacity, Production apart, Own capacity]
+    rows:
+      - {name: Effect of an overload, v: ["Everyone is affected", "Only the same environment", "Only this workload"]}
+      - {name: Use of the money, v: ["Best", "Good, development can be paused", "Weakest, reserve for one workload"]}
+      - {name: Who pays, v: ["Split by usage reports", "Platform team", "The owner of the workload"]}
+      - {name: Largest Spark job, v: ["Large, shared with others", "Depends on each size", "Limited to this capacity"]}
+      - {name: To operate, v: ["One set of alerts", "Two", "One for each"]}
+  traps:
+    - {text: "Reports react 20 seconds late, and nobody knows why. The capacity has used more than the next 10 minutes of its compute. After 60 minutes, reports are refused, and after 24 hours everything is.", do: "Set an alert well before that, and turn on surge protection so that background jobs stop first."}
+    - {text: "An expensive job ran at night, but the reports are slow all day. Background work is spread over 24 hours.", do: "Look at the 24-hour background share in the metrics app, not at the time of the job."}
+    - {text: "The capacity is paused to end the throttling, and a surprising bill follows. The open usage is charged at once.", do: "Use pausing as a last resort. Scaling up for a few hours is often the better way."}
+    - {text: "One team uses 80% of the shared capacity, and the others complain.", do: "Set workspace limits with surge protection, and show usage per team every month."}
+  change: "Cheap within one region: you assign the workspace to another capacity. Moving to another region is different, because some item types cannot move along and must be created again."
+  common: "One capacity for production and a small one for development and test. Add a third only when the metrics app shows that two workloads disturb each other."
+  tests:
+    - "Run the heaviest load during office hours on purpose, and open reports at the same time."
+    - "Overload the test capacity until it is throttled. Does the alert arrive, and does the team know what to do?"
+    - "Scale up and down once. Note what is interrupted."
+  learn:
+    - {name: How throttling works, learn: "https://learn.microsoft.com/fabric/enterprise/throttling"}
+    - {name: Surge protection, learn: "https://learn.microsoft.com/fabric/enterprise/surge-protection"}
+    - {name: Pause and resume, learn: "https://learn.microsoft.com/fabric/enterprise/pause-resume"}
+    - {name: Capacity planning guide, learn: "https://learn.microsoft.com/fabric/enterprise/capacity-planning-overview"}
+
+billing:
+  rules:
+    - {if: "You have no measurements yet", then: "Trial, then F0 or a small pay-as-you-go capacity", why: "A reservation on a guess is a bet for a year."}
+    - {if: "The capacity runs more than about 60% of all hours", then: Reservation, why: "A reserved CU costs about 40% less, so the break-even is near 60% of the time."}
+    - {if: "Spark is heavy but irregular", then: On-demand billing for Spark, why: "You size the capacity for reports, not for the largest job."}
+  table:
+    columns: [Pay-as-you-go, Reservation, "On-demand, F0 (preview)", On-demand for Spark]
+    rows:
+      - {name: "Price in West Europe", v: ["0.22 US dollars per CU hour", "About 0.13 US dollars per CU hour", "1 to 3 times the normal rate, depending on the workload", "0.22 US dollars per CU hour"]}
+      - {name: You pay while idle, v: ["Yes, unless paused", "Yes, always", "No", "No"]}
+      - {name: Peaks, v: ["Spread over time, then throttled", "Spread over time, then throttled", "Run until the spend limit", "Run until the CU limit you set"]}
+      - {name: Commitment, v: ["None", "1 or 3 years", "None", "None"]}
+      - {name: Budget is, v: ["Predictable", "Most predictable", "Variable", "Variable"]}
+  traps:
+    - {text: "The reservation covers F64, but the capacity was scaled to F128 for a month. The difference costs the normal rate.", do: "Reserve only the constant base and pay the peaks as you go."}
+    - {text: "A spend limit for on-demand billing is exceeded. It stops new jobs, but running jobs finish and are charged.", do: "Set the limit below your real budget and add a budget alert in Azure."}
+    - {text: "The team pauses a reserved capacity at night to save money. It saves nothing.", do: "Pause only capacities without a reservation, such as development."}
+    - {text: "Power BI licenses were forgotten in the business case.", do: "Below F64, count every reader. See the calculator under Example."}
+  change: "Going from pay-as-you-go to a reservation takes minutes. The other direction depends on the exchange and refund rules of Azure reservations. Check them before you buy."
+  common: "A reserved base for production, pay-as-you-go with a nightly pause for development, and on-demand Spark for the few heavy jobs."
+  tests:
+    - "Measure at least four weeks, including a month end."
+    - "Calculate the break-even with your own price and running hours."
+    - "Check the first bill line by line against your estimate."
+  learn:
+    - {name: On-demand billing, learn: "https://learn.microsoft.com/fabric/enterprise/on-demand-billing"}
+    - {name: Rates for on-demand billing, learn: "https://learn.microsoft.com/fabric/enterprise/on-demand-billing-meters-multipliers"}
+    - {name: On-demand billing for Spark, learn: "https://learn.microsoft.com/fabric/data-engineering/autoscale-billing-for-spark-overview"}
+    - {name: Buy a capacity, learn: "https://learn.microsoft.com/fabric/enterprise/buy-capacity"}
+
+network:
+  rules:
+    - {if: "A law or policy forbids any access over the internet, for all data", then: Private link for the tenant, why: "It is the only setting that closes everything."}
+    - {if: "The rule applies to some data only", then: Private link per workspace, why: "The rest of the organization keeps all features."}
+    - {if: "There is no written rule", then: Identity first, why: "Conditional Access can require a managed device, a location, and multifactor authentication."}
+  table:
+    columns: [Identity first, Private link per workspace, Private link for the tenant]
+    rows:
+      - {name: Who is affected, v: [Everyone, Users of this workspace, Everyone in the organization]}
+      - {name: Power BI in a browser, v: ["From anywhere, if the rules allow it", "Reports live in another, open workspace", "Only through the private network"]}
+      - {name: What stops working, v: ["Nothing", "Semantic models and Fabric deployment pipelines are not supported there", "Copilot, email subscriptions, and export to PDF and PowerPoint"]}
+      - {name: Spark start, v: ["Seconds", "Slower, no starter pools in a managed network", "Slower, no starter pools"]}
+      - {name: To operate, v: ["Access rules", "One private link service and DNS per workspace", "DNS, network, and support for all users"]}
+  traps:
+    - {text: "Incoming access is closed, but a notebook can still send data to any address.", do: "Control both directions. Outbound access protection blocks outgoing connections and allows only what you list."}
+    - {text: "A workspace gets its private link, and the setup fails because it contains a semantic model.", do: "Split early: data in the closed workspace, semantic models and reports in a second one. This speaks for one workspace per layer."}
+    - {text: "Private links are on, and nobody outside the office can open a report. The cause is DNS, not Fabric.", do: "Plan DNS, VPN, and mobile devices with the network team before you switch anything on."}
+    - {text: "The sources are behind a firewall, and the project waits weeks for an opening.", do: "Clarify the path per source in the first week: managed private endpoint, virtual network gateway, or on-premises gateway."}
+    - {text: "The gateway runs on one server. When the server restarts, all loads fail.", do: "Install a gateway cluster with at least two servers."}
+  change: "From open to closed is possible at any time, but it breaks items that do not support private links. The list of features you lose grows with every item you add in the meantime."
+  common: "Identity first for everyone, a private link for the few sensitive workspaces, and managed private endpoints for all sources in Azure."
+  tests:
+    - "Try every item type you use in a closed test workspace for a week."
+    - "Open a report from the office, from home, and on a phone."
+    - "Try to send data from a notebook to an unknown address."
+  learn:
+    - {name: Private links for the tenant, learn: "https://learn.microsoft.com/fabric/security/security-private-links-overview"}
+    - {name: Support per workspace, learn: "https://learn.microsoft.com/fabric/security/security-workspace-level-private-links-support"}
+    - {name: Managed private endpoints, learn: "https://learn.microsoft.com/fabric/security/security-managed-private-endpoints-overview"}
+    - {name: Outbound access protection, learn: "https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-overview"}
+
+release:
+  rules:
+    - {if: "Auditors ask who approved which version", then: Git with a build pipeline, why: "Every release is one commit with an approval."}
+    - {if: "Production must be rebuilt in another region", then: Git with a build pipeline, why: "The same pipeline deploys into an empty workspace."}
+    - {if: "The team consists of report authors without Git experience", then: Fabric deployment pipelines, why: "They see the differences between stages in the portal."}
+  table:
+    columns: [Fabric deployment pipelines, Git with a build pipeline]
+    rows:
+      - {name: What is released, v: ["The content of the previous workspace", "A commit or tag"]}
+      - {name: Settings per stage, v: ["Deployment rules, variable library", "Parameter file, variable library"]}
+      - {name: Approval, v: ["By permission, or through the API", "In GitHub or Azure DevOps"]}
+      - {name: Go back, v: ["Deploy the older state again from development", "Deploy the last good tag again"]}
+      - {name: Automated tests, v: ["Only around it, through the API", "Part of the pipeline"]}
+      - {name: To maintain, v: ["Little", "Pipeline code and a service principal"]}
+  traps:
+    - {text: "The release succeeds, and the reports are empty. Deployments move definitions, not data.", do: "Add a step that loads the tables and refreshes the models after each release."}
+    - {text: "Production reads from the development database after the release.", do: "Keep connections in a variable library with one set of values per stage, and check them in the pipeline."}
+    - {text: "Someone fixes an error directly in production. The next release brings the error back.", do: "Give nobody write access in production. Prepare a fast path for urgent fixes through Git."}
+    - {text: "An item in your solution does not support Git, and you notice it on release day.", do: "Compare your items with the list of supported items before you choose them."}
+    - {text: "A table gets a new column type, and the load fails in production only, because it holds old data there.", do: "Test schema changes with a copy of production data, and add columns before you remove old ones."}
+  change: "Starting with deployment pipelines and moving to Git later works well if the development workspace is connected to Git from the first day."
+  common: "Engineers release lakehouses, notebooks, and pipelines through Git. Report teams use deployment pipelines in their own workspaces."
+  tests:
+    - "Release a small change through all stages. How many steps are still manual?"
+    - "Go back to the previous version. Measure the time."
+    - "Deploy everything into an empty workspace."
+  learn:
+    - {name: Supported items in Git, learn: "https://learn.microsoft.com/fabric/cicd/git-integration/intro-to-git-integration"}
+    - {name: What a deployment copies, learn: "https://learn.microsoft.com/fabric/cicd/deployment-pipelines/understand-the-deployment-process"}
+    - {name: Variable library, learn: "https://learn.microsoft.com/fabric/cicd/variable-library/variable-library-overview"}
+    - {name: Practices for CI/CD in Fabric, learn: "https://learn.microsoft.com/fabric/fundamentals/understand-best-practices-fabric-cicd"}

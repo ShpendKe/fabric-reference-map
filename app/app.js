@@ -374,7 +374,7 @@ function designPage() {
     decisions: () => `<p class="lead">${D.decisions.length} decisions shape a Fabric platform. Every option gives you something and costs you something.</p>
       ${D.decisions.map((d) => `<details class="dg-d" id="dg-${esc(d.id)}"><summary><b>${esc(d.q)}</b><span>${d.options.map((o) => esc(o.name)).join(" · ")}</span></summary>
         <p><b>What decides it:</b> ${esc(d.decides)}</p>
-        <div class="dg-o">${d.options.map((o) => optionHtml(d, o, chips)).join("")}</div><p class="q-src">${learnLink(d.learn)}</p></details>`).join("")}`,
+        <div class="dg-o">${d.options.map((o) => optionHtml(d, o, chips)).join("")}</div>${deepHtml(d)}</details>`).join("")}`,
     example: () => examplePage(D, dq),
     quality: () => `<p class="lead">Agree on a number for each requirement before you build. The targets below are made-up examples. Replace them with your own.</p>
       <div class="dg-r">${D.quality.map((r) => { const p = state.waf.pillars.find((x) => x.id === r.pillar);
@@ -383,7 +383,7 @@ function designPage() {
           <div class="links">${chips(r.items)}</div><button class="dg-go" data-part="decisions" data-dec="${esc(r.d)}">Trade-off: ${esc(dq(r.d).q)}</button></section>`; }).join("")}</div>`,
     governance: () => `<p class="lead">Rules most organizations need, how Fabric helps to meet them, and where it stops. Laws and internal policies can demand more.</p>
       <div class="dg-r">${D.governance.map((r) => `<section style="--qc:#0f8f7e"><h3>${esc(r.name)}</h3><p>${esc(r.rule)}</p>
-        <p><b>How to meet it</b><br>${esc(r.how)}</p><p class="dg-e"><b>Evidence</b>${esc(r.proof)}</p><p class="dg-l"><b>Limit</b>${esc(r.limit)}</p>
+        <p><b>How to meet it</b><br>${esc(r.how)}</p><p class="dg-e"><b>Evidence</b>${esc(r.proof)}</p><p class="dg-l"><b>Limit</b>${esc(r.limit)}</p>${govHtml(r.name)}
         <div class="links">${chips(r.items)}</div><p class="q-src">${learnLink(r.learn)}</p></section>`).join("")}</div>`,
   }[part]();
   return `<h2>Design guide</h2>
@@ -471,6 +471,27 @@ const optionHtml = (d, o, chips) => {
   return `<section><h4>${esc(o.name)}${used ? "<em>In this architecture</em>" : ""}</h4>
     <p>${esc(o.when)}</p><p class="plus">${esc(o.plus)}</p><p class="minus">${esc(o.minus)}</p><div class="links">${chips(o.items)}</div></section>`;
 };
+// Who, steps, and control behind a governance requirement
+function govHtml(name) {
+  const g = state.govDeep[name];
+  return g ? `<details class="dp"><summary>Set it up and check it</summary><p><b>Responsible:</b> ${esc(g.who)}</p><ol>${g.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+    <p><b>Check (${esc(g.often.toLowerCase())}):</b> ${esc(g.check)}</p><p><b>What often goes wrong:</b> ${esc(g.fail)}</p></details>` : "";
+}
+// Rules, comparison, pitfalls, and tests behind a decision
+function deepHtml(d) {
+  const x = state.deep[d.id];
+  if (!x) return `<p class="q-src">${learnLink(d.learn)}</p>`;
+  const part = (t, html) => `<details class="dp"><summary>${t}</summary>${html}</details>`;
+  const c = x.table.columns;
+  return `<div class="dp-r"><h4>How to decide</h4><p>Read from top to bottom. The first match is your starting point.</p>
+      <ol>${x.rules.map((r) => `<li><span>${esc(r.if)}</span><b>→ ${esc(r.then)}</b><small>${esc(r.why)}</small></li>`).join("")}</ol></div>
+    ${part("Compare in detail", `<div class="dp-t"><table><thead><tr><td></td>${c.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>
+      <tbody>${x.table.rows.map((r) => `<tr><th scope="row">${esc(r.name)}</th>${r.v.map((v, i) => `<td data-l="${esc(c[i])}">${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`)}
+    ${part(`What goes wrong (${x.traps.length})`, `<ul class="dp-w">${x.traps.map((t) => `<li><p>${esc(t.text)}</p><p><b>Do this:</b> ${esc(t.do)}</p></li>`).join("")}</ul>`)}
+    ${part("Combine and change later", `<p>${esc(x.common)}</p><p>${esc(x.change)}</p>`)}
+    ${part("Test before you commit", `<ol>${x.tests.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>`)}
+    ${part(`Sources (${x.learn.length + 1})`, `<ul>${[{ name: "Microsoft Learn, overview", learn: d.learn }, ...x.learn].map((s) => `<li>${learnLink(s.learn, s.name)}</li>`).join("")}</ul>`)}`;
+}
 // Trade-offs of one component, shown in its details
 function tradeoffsFor(id) {
   const hits = state.design.decisions.flatMap((d) => d.options.filter((o) => o.items.includes(id) && o.items[0] === id).map((o) => ({ d, o })));
@@ -489,9 +510,9 @@ function designMarkdown() {
   const D = state.design, c = (x) => String(x).replace(/\|/g, "\\|");
   const table = (head, rows) => [head, head.map(() => "---"), ...rows].map((r) => `| ${r.map(c).join(" | ")} |`).join("\n");
   return {
-    decisions: () => table(["Decision", "Options", "What decides it", "Our choice", "Reason"], D.decisions.map((d) => [d.q, d.options.map((o) => o.name).join(", "), d.decides, "", ""])),
+    decisions: () => table(["Decision", "Options", "What decides it", "How to decide", "Test first", "Our choice", "Reason"], D.decisions.map((d) => { const x = state.deep[d.id]; return [d.q, d.options.map((o) => o.name).join(", "), d.decides, x.rules.map((r) => `${r.if}: ${r.then}.`).join(" "), x.tests.join(" "), "", ""]; })),
     quality: () => table(["Requirement", "Question", "Example target", "Our target", "How to meet it"], D.quality.map((r) => [r.name, r.ask, r.example, "", r.how])),
-    governance: () => table(["Requirement", "Rule", "How to meet it", "Evidence", "Limit", "Owner"], D.governance.map((r) => [r.name, r.rule, r.how, r.proof, r.limit, ""])),
+    governance: () => table(["Requirement", "Rule", "How to meet it", "Steps", "Evidence", "Check", "Limit", "Owner"], D.governance.map((r) => { const g = state.govDeep[r.name]; return [r.name, r.rule, r.how, g.steps.join(" "), r.proof, `${g.often}: ${g.check}`, r.limit, ""]; })),
   }[state.part]();
 }
 function notesPage() {
@@ -727,8 +748,10 @@ function scopeNote(id) {
 }
 // Deeper sections from details.yaml: fact sheet, how it works, when to use, tips and pitfalls.
 function detailHtml(id, it, wl) {
+  const lim = state.limits[id];
+  const limHtml = lim ? `<section class="dx"><h4>Numbers to plan with</h4><ul>${lim.list.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><p class="from"><a href="${esc(lim.learn)}" target="_blank" rel="noopener">Source: Microsoft Learn</a>, checked on January 1, 2027</p></section><section class="dx"><h4>A typical mistake</h4><p>${esc(lim.mistake)}</p><p><b>Do this:</b> ${esc(lim.fix)}</p></section>` : "";
   const d = state.details?.[id];
-  if (!d) return { how: "", use: "", facts: "", tips: "" };
+  if (!d) return { how: "", use: "", facts: limHtml, tips: "" };
   const facts = Object.entries(d.facts || {});
   const rows = [];
   if (wl) rows.push(["Workload", wl]);
@@ -751,7 +774,7 @@ function detailHtml(id, it, wl) {
     ${(d.tips || []).map((t) => `<li class="tip"><span class="tag">Tip</span>${esc(t)}</li>`).join("")}
     ${(d.traps || []).map((t) => `<li class="trap"><span class="tag">Watch out</span>${esc(t)}</li>`).join("")}
   </ul></section>` : "";
-  return { how: howHtml, use: useHtml, facts: factHtml, tips: tipHtml };
+  return { how: howHtml, use: useHtml, facts: factHtml, tips: tipHtml + limHtml };
 }
 function goStep(st, to) {
   const n = st.querySelectorAll("[data-sp]").length;
@@ -990,13 +1013,16 @@ async function refreshIfOutdated() {
 async function init() {
   if (await refreshIfOutdated()) return;
   try {
-    const [manifest, plat, explain, details, waf, design, chooser, visuals] = await Promise.all([
+    const [manifest, plat, explain, details, waf, design, deep, govDeep, limits, chooser, visuals] = await Promise.all([
       fetch("architectures/manifest.json", { cache: "no-store" }).then((r) => r.json()),
       loadYaml("platform.yaml"),
       loadYaml("explain.yaml"),
       loadYaml("details.yaml"),
       loadYaml("waf.yaml"),
       loadYaml("design.yaml"),
+      loadYaml("deep.yaml"),
+      loadYaml("governance.yaml"),
+      loadYaml("limits.yaml"),
       loadYaml("chooser.yaml"),
       loadYaml("visuals.yaml"),
     ]);
@@ -1006,6 +1032,9 @@ async function init() {
     state.details = details || {};
     state.waf = waf || {};
     state.design = design || {};
+    state.deep = deep || {};
+    state.govDeep = govDeep || {};
+    state.limits = limits || {};
     state.chooser = chooser;
     state.visuals = visuals;
     readParams();

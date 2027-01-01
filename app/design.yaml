@@ -91,7 +91,7 @@ decisions:
     learn: https://learn.microsoft.com/fabric/security/security-workspace-level-private-links-overview
     options:
       - {name: Identity first, items: [z-entra], when: "Conditional Access and multifactor authentication meet the security rules.", plus: "All features work, little to operate", minus: "Fabric stays reachable over the internet for signed-in users"}
-      - {name: Private link per workspace, items: [z-pl], when: "Only some workspaces hold sensitive data.", plus: "Protects the sensitive part, the rest stays open", minus: "One private link service per workspace, and not every item type is supported"}
+      - {name: Private link per workspace, items: [z-pl], when: "Only some workspaces hold sensitive data.", plus: "Protects the sensitive part, the rest stays open", minus: "One private link service per workspace, and semantic models must live elsewhere"}
       - {name: Private link for the tenant, items: [z-pl], when: "A rule forbids any public access.", plus: "One setting covers everything", minus: "Some features stop working, such as Copilot, email subscriptions, and Spark starter pools"}
   - id: access
     q: Where do you define data access?

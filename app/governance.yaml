@@ -1,0 +1,86 @@
+# In-depth part of the governance requirements in design.yaml, keyed by their name.
+# who: proposed responsibility. steps: how to set it up. check: how to control it. often: proposed rhythm. fail: what usually goes wrong.
+Ownership:
+  who: "Head of the business area names the owner. The platform team keeps the list."
+  steps: ["Agree on 3 to 8 domains that follow the business, not the org chart.", "Name one domain admin and one deputy per domain.", "Assign every production workspace to a domain and enter a contact in the workspace settings.", "Refuse a release to production without an owner."]
+  check: "Export the inventory with the scanner APIs and list all workspaces without domain or contact."
+  often: Monthly
+  fail: "The owner is the person who built the pipeline. That person can fix an error, but cannot decide who may see the data."
+Trusted data:
+  who: "Domain admins certify. The data owner applies for it."
+  steps: ["Write down the criteria: owner, description, label, tests, refresh time.", "Turn on certification in the tenant settings for a small group, or delegate it to domain admins.", "Certify the 10 most used semantic models first.", "Add an expiry date to each certificate in your list."]
+  check: "Compare certified items with the criteria. Remove the badge where something is missing."
+  often: Every 6 months
+  fail: "Everything gets certified in the first week, and the badge no longer says anything."
+Classification:
+  who: "Security defines the labels. Data owners apply them."
+  steps: ["Keep it to 3 or 4 labels that people can tell apart.", "Publish the labels in Microsoft Purview and allow them in the Fabric tenant settings.", "Set a default label for new items.", "Label the sources in bronze, so that the label passes on to silver, gold, and reports."]
+  check: "Look up label coverage in the OneLake catalog. Export a labeled report to Excel and open it with an account without rights."
+  often: Monthly
+  fail: "Labels are seen as access control. A label protects exported files. Inside Fabric, permissions and policies decide."
+Least privilege:
+  who: "Data owners approve. The platform team assigns groups."
+  steps: ["Create Entra groups per workspace and role, for example fabric-sales-gold-viewer.", "Assign only groups, never single persons.", "Remove Contributor from all people in production. Only the release identity keeps it.", "Give report readers the app, not a workspace role.", "Use time-limited admin rights with Privileged Identity Management, if you have the license."]
+  check: "List role assignments of all production workspaces. Every single person in the list needs a reason."
+  often: Every 3 months
+  fail: "Someone needs one report quickly and becomes a Member. Two years later, half of the company can read the raw data."
+Loss prevention:
+  who: "Security owns the policy. Data owners handle the alerts."
+  steps: ["Choose 2 or 3 types of sensitive data that matter to you, such as card numbers.", "Start the policy in test mode, without blocking.", "Look at the hits for four weeks and adjust the rule.", "Then turn on alerts, and restrict access last."]
+  check: "Put a fake card number into a test item. Does the alert arrive?"
+  often: Every 3 months
+  fail: "Semantic models owned by a service principal are not checked, and exactly these are the ones in production."
+Audit trail:
+  who: "Security or internal audit"
+  steps: ["Ask legal how long you must keep the logs.", "Check your license: the standard audit keeps logs for 180 days.", "Export the logs to a storage account or to Microsoft Sentinel if you need longer.", "Turn on workspace monitoring for operations. It keeps its data for 30 days by default."]
+  check: "Ask a real question: who exported report X in March? Time how long the answer takes."
+  often: Once a year
+  fail: "The export is set up after the first incident, and the logs in question are already gone."
+Origin of figures:
+  who: "Data engineers"
+  steps: ["Use the same column names from silver to the report.", "Describe each measure in the semantic model in one sentence.", "Document the logic of notebooks at the top of the code, with source and target tables.", "Use impact analysis before each change to gold."]
+  check: "Pick one figure from a management report and trace it back to the source, without asking the author."
+  often: Every 3 months
+  fail: "Lineage ends at a notebook with 20 inputs. The line is there, but it explains nothing."
+Data location:
+  who: "Legal defines the countries. The platform team enforces them."
+  steps: ["Find your tenant home region. Part of the metadata stays there.", "Write an Azure Policy that allows Fabric capacities only in approved regions.", "Check the paired region before you turn on replication. It can be in another country.", "Decide on the Copilot setting for processing outside your region."]
+  check: "List all capacities, shares, and replication targets with their region."
+  often: Every 6 months
+  fail: "The capacity is in the right country, but replication, AI processing, or a shared dataset is not."
+Retention and deletion:
+  who: "Data owner together with data protection"
+  steps: ["Define a period per table, not for the whole platform.", "Keep personal data in few tables with a stable key.", "Delete in all layers: bronze files, silver, gold, and copies in models.", "Run VACUUM after the delete. It removes old files after 7 days by default.", "Add soft delete in OneLake, 7 days by default, up to 365. In the warehouse, history stays for 30 days by default, between 1 and 120."]
+  check: "Delete a test person and search for them in all layers, backups, and exports after the last period has ended."
+  often: Every 6 months
+  fail: "The row is gone in gold, but the original file still sits in bronze. Also count in replication and the extract on someone's laptop."
+Tenant rules:
+  who: "Fabric admins"
+  steps: ["Export all tenant settings and decide on each one: on, off, or for a group.", "Start with these: publish to web, external sharing, guest access, creating workspaces, service principals, and Copilot.", "Delegate single settings to domains only with a written reason.", "Save the settings as a file in Git and compare them by script."]
+  check: "Compare the current settings with the file. New settings appear regularly."
+  often: Monthly
+  fail: "Publish to web stays on for everyone. It creates public links that need no sign-in."
+Sharing with others:
+  who: "Data owner approves. Legal checks the contract."
+  steps: ["Allow external data sharing for one group only.", "Share a separate lakehouse with exactly the agreed tables, never a working layer.", "Agree with the partner on purpose, access, and end date.", "Revoke the share on the end date. Write a reminder for it."]
+  check: "Compare the list of active shares with the contracts."
+  often: Every 3 months
+  fail: "A share includes a whole table, although the partner needs three columns. In the other tenant you have no control over who reads it."
+Use of AI:
+  who: "Data owner releases sources. The AI lead tests answers."
+  steps: ["Clean up permissions first. AI finds everything a person may see.", "Turn on Copilot for a pilot group.", "Give each data agent one topic. It can use up to five sources, but fewer work better.", "Write 20 questions with the correct answers and run them after each change.", "Show users the query behind an answer."]
+  check: "Run the question list and note the share of correct answers. Agree on a minimum before launch."
+  often: With every change
+  fail: "The agent gives a plausible but wrong figure, because two tables contain something called revenue."
+Your own keys:
+  who: "Security runs the key vault"
+  steps: ["Clarify whether a rule really demands it. Fabric encrypts all data at rest anyway.", "Create a key vault with soft delete and purge protection.", "Check that the workspace contains only supported items.", "Test what happens when the key is blocked, in a test workspace."]
+  check: "Check access to the key and the date of the last rotation."
+  often: Every 6 months
+  fail: "The key vault is cleaned up together with an old project, and the data can no longer be read."
+Order in workspaces:
+  who: "Platform team"
+  steps: ["Limit the tenant setting Create workspaces to one group.", "Offer a form that creates a workspace from a template within a day.", "Use a name with domain, purpose, and stage, for example sales-gold-prod.", "Archive workspaces that nobody has used for 90 days, after asking the owner."]
+  check: "List workspaces without any activity in the last 90 days from the audit log."
+  often: Every 3 months
+  fail: "The rules are strict, and a new workspace takes three weeks. People go back to Excel and their own copies."
